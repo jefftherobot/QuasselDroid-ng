@@ -19,14 +19,26 @@
 
 package de.kuschku.libquassel.session
 
+import de.justjanne.libquassel.protocol.model.IdentityId
+import de.justjanne.libquassel.protocol.model.NetworkId
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.connection.ConnectionState
-import de.kuschku.libquassel.connection.Features
-import de.kuschku.libquassel.protocol.IdentityId
-import de.kuschku.libquassel.protocol.NetworkId
 import de.kuschku.libquassel.protocol.QVariantMap
 import de.kuschku.libquassel.protocol.message.HandshakeMessage
-import de.kuschku.libquassel.quassel.QuasselFeatures
-import de.kuschku.libquassel.quassel.syncables.*
+import de.kuschku.libquassel.quassel.syncables.AliasManager
+import de.kuschku.libquassel.quassel.syncables.BacklogManager
+import de.kuschku.libquassel.quassel.syncables.BufferSyncer
+import de.kuschku.libquassel.quassel.syncables.BufferViewManager
+import de.kuschku.libquassel.quassel.syncables.CertManager
+import de.kuschku.libquassel.quassel.syncables.CoreInfo
+import de.kuschku.libquassel.quassel.syncables.DccConfig
+import de.kuschku.libquassel.quassel.syncables.HighlightRuleManager
+import de.kuschku.libquassel.quassel.syncables.Identity
+import de.kuschku.libquassel.quassel.syncables.IgnoreListManager
+import de.kuschku.libquassel.quassel.syncables.IrcListHelper
+import de.kuschku.libquassel.quassel.syncables.Network
+import de.kuschku.libquassel.quassel.syncables.NetworkConfig
+import de.kuschku.libquassel.quassel.syncables.RpcHandler
 import de.kuschku.libquassel.util.Optional
 import io.reactivex.Observable
 import io.reactivex.subjects.BehaviorSubject
@@ -35,7 +47,7 @@ import java.io.Closeable
 import javax.net.ssl.SSLSession
 
 interface ISession : Closeable {
-  val features: Features
+  val features: SerializationContext
   val sslSession: Observable<Optional<SSLSession>>
   val lag: BehaviorSubject<Long>
 
@@ -82,9 +94,7 @@ interface ISession : Closeable {
 
   companion object {
     val NULL = object : ISession {
-      override val features: Features = Features(
-        QuasselFeatures.empty(),
-        QuasselFeatures.empty())
+      override val features: SerializationContext = SerializationContext()
       override val sslSession: Observable<Optional<SSLSession>> = Observable.empty()
       override val lag = BehaviorSubject.createDefault(0L)
 

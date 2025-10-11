@@ -28,8 +28,8 @@ import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import de.kuschku.libquassel.protocol.IdentityId
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.IdentityId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.quassel.syncables.BufferViewConfig
 import de.kuschku.libquassel.quassel.syncables.Identity
 import de.kuschku.libquassel.quassel.syncables.Network
@@ -172,7 +172,7 @@ class CoreSettingsFragment : ServiceBoundFragment() {
     var missingFeatureList: List<MissingFeature> = emptyList()
     modelHelper.negotiatedFeatures.toLiveData().observe(viewLifecycleOwner) { (connected, features) ->
       missingFeatureList = RequiredFeatures.features.filter {
-        it.feature !in features.enabledFeatures
+        it.feature !in features
       }
       featureContextMissing.visibleIf(connected && missingFeatureList.isNotEmpty())
     }

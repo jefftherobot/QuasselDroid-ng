@@ -21,6 +21,12 @@ plugins {
   id("justjanne.android.app")
 }
 
+kotlin {
+  compilerOptions {
+    freeCompilerArgs.add("-Xnested-type-aliases")
+  }
+}
+
 android {
   namespace = "de.kuschku.quasseldroid"
 
@@ -58,6 +64,10 @@ android {
 }
 
 dependencies {
+  implementation(libs.libquassel.protocol) {
+    exclude(group = "org.threeten", module = "threetenbp")
+  }
+
   // App Compat
   implementation(libs.google.material)
 
@@ -97,8 +107,12 @@ dependencies {
   implementation(libs.kotlinx.serialization.json)
 
   // Quassel
-  implementation(project(":viewmodel"))
-  implementation(project(":persistence"))
+  implementation(project(":viewmodel")) {
+    exclude(group = "org.threeten", module = "threetenbp")
+  }
+  implementation(project(":persistence")) {
+    exclude(group = "org.threeten", module = "threetenbp")
+  }
   implementation(project(":lib")) {
     exclude(group = "org.threeten", module = "threetenbp")
   }

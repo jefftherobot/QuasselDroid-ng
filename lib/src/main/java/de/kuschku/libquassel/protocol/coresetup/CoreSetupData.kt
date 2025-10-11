@@ -19,15 +19,15 @@
 
 package de.kuschku.libquassel.protocol.coresetup
 
+import de.justjanne.libquassel.protocol.model.QuasselFeature
 import de.kuschku.libquassel.protocol.message.HandshakeMessage
 import de.kuschku.libquassel.protocol.value
-import de.kuschku.libquassel.quassel.QuasselFeatures
 import java.io.Serializable
 
 data class CoreSetupData(
   val backendInfo: List<CoreSetupBackend>,
   val authenticatorInfo: List<CoreSetupBackend>,
-  val features: QuasselFeatures
+  val features: Set<QuasselFeature>,
 ) : Serializable {
   companion object {
     fun of(data: HandshakeMessage.ClientInitAck): CoreSetupData {
@@ -39,7 +39,10 @@ data class CoreSetupData(
         authenticatorInfo = data.authenticatorInfo.orEmpty().map {
           CoreSetupBackend.of(it.value(emptyMap()))
         },
-        features = QuasselFeatures(data.coreFeatures, data.featureList)
+        features = QuasselFeature.Serializer.decode(
+          data.coreFeatures,
+          data.featureList,
+        )
       )
     }
   }

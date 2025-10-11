@@ -19,8 +19,7 @@
 
 package de.kuschku.libquassel.quassel
 
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.util.flag.hasFlag
+import de.justjanne.libquassel.protocol.model.BufferInfo
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -29,63 +28,63 @@ import org.junit.jupiter.api.Test
 class BufferTypeTest {
   @Test
   fun testHasFlag() {
-    assertTrue(Buffer_Type.of(Buffer_Type.StatusBuffer).hasFlag(Buffer_Type.StatusBuffer))
-    assertFalse(Buffer_Type.of(Buffer_Type.StatusBuffer).hasFlag(Buffer_Type.QueryBuffer))
-    assertFalse(Buffer_Type.of(Buffer_Type.StatusBuffer).hasFlag(Buffer_Type.ChannelBuffer))
-    assertFalse(Buffer_Type.of(Buffer_Type.StatusBuffer).hasFlag(Buffer_Type.GroupBuffer))
+    assertTrue(BufferInfo.Type.Bitset(BufferInfo.Type.Status).contains(BufferInfo.Type.Status))
+    assertFalse(BufferInfo.Type.Bitset(BufferInfo.Type.Status).contains(BufferInfo.Type.Query))
+    assertFalse(BufferInfo.Type.Bitset(BufferInfo.Type.Status).contains(BufferInfo.Type.Channel))
+    assertFalse(BufferInfo.Type.Bitset(BufferInfo.Type.Status).contains(BufferInfo.Type.Group))
 
-    assertFalse(Buffer_Type.of(Buffer_Type.QueryBuffer).hasFlag(Buffer_Type.StatusBuffer))
-    assertTrue(Buffer_Type.of(Buffer_Type.QueryBuffer).hasFlag(Buffer_Type.QueryBuffer))
-    assertFalse(Buffer_Type.of(Buffer_Type.QueryBuffer).hasFlag(Buffer_Type.ChannelBuffer))
-    assertFalse(Buffer_Type.of(Buffer_Type.QueryBuffer).hasFlag(Buffer_Type.GroupBuffer))
+    assertFalse(BufferInfo.Type.Bitset(BufferInfo.Type.Query).contains(BufferInfo.Type.Status))
+    assertTrue(BufferInfo.Type.Bitset(BufferInfo.Type.Query).contains(BufferInfo.Type.Query))
+    assertFalse(BufferInfo.Type.Bitset(BufferInfo.Type.Query).contains(BufferInfo.Type.Channel))
+    assertFalse(BufferInfo.Type.Bitset(BufferInfo.Type.Query).contains(BufferInfo.Type.Group))
 
-    assertFalse(Buffer_Type.of(Buffer_Type.ChannelBuffer).hasFlag(Buffer_Type.StatusBuffer))
-    assertFalse(Buffer_Type.of(Buffer_Type.ChannelBuffer).hasFlag(Buffer_Type.QueryBuffer))
-    assertTrue(Buffer_Type.of(Buffer_Type.ChannelBuffer).hasFlag(Buffer_Type.ChannelBuffer))
-    assertFalse(Buffer_Type.of(Buffer_Type.ChannelBuffer).hasFlag(Buffer_Type.GroupBuffer))
+    assertFalse(BufferInfo.Type.Bitset(BufferInfo.Type.Channel).contains(BufferInfo.Type.Status))
+    assertFalse(BufferInfo.Type.Bitset(BufferInfo.Type.Channel).contains(BufferInfo.Type.Query))
+    assertTrue(BufferInfo.Type.Bitset(BufferInfo.Type.Channel).contains(BufferInfo.Type.Channel))
+    assertFalse(BufferInfo.Type.Bitset(BufferInfo.Type.Channel).contains(BufferInfo.Type.Group))
 
-    assertFalse(Buffer_Type.of(Buffer_Type.GroupBuffer).hasFlag(Buffer_Type.StatusBuffer))
-    assertFalse(Buffer_Type.of(Buffer_Type.GroupBuffer).hasFlag(Buffer_Type.QueryBuffer))
-    assertFalse(Buffer_Type.of(Buffer_Type.GroupBuffer).hasFlag(Buffer_Type.ChannelBuffer))
-    assertTrue(Buffer_Type.of(Buffer_Type.GroupBuffer).hasFlag(Buffer_Type.GroupBuffer))
+    assertFalse(BufferInfo.Type.Bitset(BufferInfo.Type.Group).contains(BufferInfo.Type.Status))
+    assertFalse(BufferInfo.Type.Bitset(BufferInfo.Type.Group).contains(BufferInfo.Type.Query))
+    assertFalse(BufferInfo.Type.Bitset(BufferInfo.Type.Group).contains(BufferInfo.Type.Channel))
+    assertTrue(BufferInfo.Type.Bitset(BufferInfo.Type.Group).contains(BufferInfo.Type.Group))
   }
 
   @Test
   fun testEnabledValues() {
     assertEquals(
-      Buffer_Type.StatusBuffer,
-      Buffer_Type.of(Buffer_Type.StatusBuffer).enabledValues().firstOrNull()
+      BufferInfo.Type.Status,
+      BufferInfo.Type.Bitset(BufferInfo.Type.Status).firstOrNull()
     )
     assertEquals(
-      setOf(Buffer_Type.StatusBuffer),
-      Buffer_Type.of(Buffer_Type.StatusBuffer).enabledValues()
-    )
-
-    assertEquals(
-      Buffer_Type.QueryBuffer,
-      Buffer_Type.of(Buffer_Type.QueryBuffer).enabledValues().firstOrNull()
-    )
-    assertEquals(
-      setOf(Buffer_Type.QueryBuffer),
-      Buffer_Type.of(Buffer_Type.QueryBuffer).enabledValues()
+      setOf(BufferInfo.Type.Status),
+      BufferInfo.Type.Bitset(BufferInfo.Type.Status).toSet()
     )
 
     assertEquals(
-      Buffer_Type.ChannelBuffer,
-      Buffer_Type.of(Buffer_Type.ChannelBuffer).enabledValues().firstOrNull()
+      BufferInfo.Type.Query,
+      BufferInfo.Type.Bitset(BufferInfo.Type.Query).firstOrNull()
     )
     assertEquals(
-      setOf(Buffer_Type.ChannelBuffer),
-      Buffer_Type.of(Buffer_Type.ChannelBuffer).enabledValues()
+      setOf(BufferInfo.Type.Query),
+      BufferInfo.Type.Bitset(BufferInfo.Type.Query).toSet()
     )
 
     assertEquals(
-      Buffer_Type.GroupBuffer,
-      Buffer_Type.of(Buffer_Type.GroupBuffer).enabledValues().firstOrNull()
+      BufferInfo.Type.Channel,
+      BufferInfo.Type.Bitset(BufferInfo.Type.Channel).firstOrNull()
     )
     assertEquals(
-      setOf(Buffer_Type.GroupBuffer),
-      Buffer_Type.of(Buffer_Type.GroupBuffer).enabledValues()
+      setOf(BufferInfo.Type.Channel),
+      BufferInfo.Type.Bitset(BufferInfo.Type.Channel).toSet()
+    )
+
+    assertEquals(
+      BufferInfo.Type.Group,
+      BufferInfo.Type.Bitset(BufferInfo.Type.Group).firstOrNull()
+    )
+    assertEquals(
+      setOf(BufferInfo.Type.Group),
+      BufferInfo.Type.Bitset(BufferInfo.Type.Group).toSet()
     )
   }
 }

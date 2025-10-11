@@ -29,9 +29,7 @@ import android.widget.TextView
 import androidx.paging.PagedListAdapter
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import de.kuschku.libquassel.protocol.Message_Flag
-import de.kuschku.libquassel.protocol.Message_Type
-import de.kuschku.libquassel.util.flag.hasFlag
+import de.justjanne.libquassel.protocol.model.Message
 import de.kuschku.quasseldroid.R
 import de.kuschku.quasseldroid.persistence.models.MessageData
 import de.kuschku.quasseldroid.settings.MessageSettings
@@ -111,18 +109,18 @@ class MessageAdapter @Inject constructor(
 
   override fun getItemViewType(position: Int) = getItem(position)?.let {
     it.content.type.value.toInt() or
-      (if (it.content.flag.hasFlag(Message_Flag.Highlight)) MASK_HIGHLIGHT else 0x00) or
+      (if (it.content.flag.contains(Message.Flag.Highlight)) MASK_HIGHLIGHT else 0x00) or
       (if (it.isFollowUp) MASK_FOLLOWUP else 0x00) or
       (if (it.isEmoji) MASK_EMOJI else 0x00) or
-      (if (it.content.flag.hasFlag(Message_Flag.Self)) MASK_SELF else 0x00)
+      (if (it.content.flag.contains(Message.Flag.Self)) MASK_SELF else 0x00)
   } ?: 0
 
   override fun getItemId(position: Int): Long {
     return getItem(position)?.content?.messageId?.id ?: 0L
   }
 
-  private fun messageType(viewType: Int): Message_Type? =
-    Message_Type.of(viewType and MASK_TYPE).enabledValues().firstOrNull()
+  private fun messageType(viewType: Int): Message.Type? =
+    Message.Type.Bitset(viewType and MASK_TYPE).firstOrNull()
 
   private fun hasHiglight(viewType: Int) = viewType and MASK_HIGHLIGHT != 0
 

@@ -19,12 +19,18 @@
 
 package de.kuschku.libquassel.quassel.syncables
 
-import de.kuschku.libquassel.protocol.*
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.NetworkId
+import de.kuschku.libquassel.protocol.QVariant
+import de.kuschku.libquassel.protocol.QVariantList
+import de.kuschku.libquassel.protocol.QVariantMap
 import de.kuschku.libquassel.protocol.QtType
-import de.kuschku.libquassel.quassel.BufferInfo
+import de.kuschku.libquassel.protocol.QuasselType
+import de.kuschku.libquassel.protocol.value
+import de.kuschku.libquassel.protocol.valueOr
 import de.kuschku.libquassel.quassel.syncables.interfaces.IBufferViewConfig
 import de.kuschku.libquassel.session.SignalProxy
-import de.kuschku.libquassel.util.flag.hasFlag
 import de.kuschku.libquassel.util.helper.clampOf
 import io.reactivex.Observable
 import io.reactivex.subjects.BehaviorSubject
@@ -70,8 +76,8 @@ class BufferViewConfig constructor(
     "hideInactiveBuffers" to QVariant.of(hideInactiveBuffers(), QtType.Bool),
     "hideInactiveNetworks" to QVariant.of(hideInactiveNetworks(), QtType.Bool),
     "disableDecoration" to QVariant.of(disableDecoration(), QtType.Bool),
-    "allowedBufferTypes" to QVariant.of(allowedBufferTypes().toInt(), QtType.Int),
-    "minimumActivity" to QVariant.of(minimumActivity().toInt(), QtType.Int),
+    "allowedBufferTypes" to QVariant.of(allowedBufferTypes().value.toInt(), QtType.Int),
+    "minimumActivity" to QVariant.of(minimumActivity().value, QtType.Int),
     "showSearch" to QVariant.of(showSearch(), QtType.Bool)
   )
 
@@ -98,8 +104,9 @@ class BufferViewConfig constructor(
     _hideInactiveBuffers = properties["hideInactiveBuffers"].valueOr(this::hideInactiveBuffers)
     _hideInactiveNetworks = properties["hideInactiveNetworks"].valueOr(this::hideInactiveNetworks)
     _disableDecoration = properties["disableDecoration"].valueOr(this::disableDecoration)
-    _allowedBufferTypes = Buffer_Type.of(properties["allowedBufferTypes"].value(_allowedBufferTypes.value.toInt()).toShort())
-    _minimumActivity = Buffer_Activity.of(properties["minimumActivity"].value(_minimumActivity.value.toInt()))
+    _allowedBufferTypes =
+      BufferInfo.Type.Bitset(properties["allowedBufferTypes"].value(_allowedBufferTypes.value.toInt()).toShort())
+    _minimumActivity = BufferInfo.Activity.Bitset(properties["minimumActivity"].value(_minimumActivity.value))
     _showSearch = properties["showSearch"].valueOr(this::showSearch)
   }
 
@@ -210,13 +217,13 @@ class BufferViewConfig constructor(
     super.setAddNewBuffersAutomatically(addNewBuffersAutomatically)
   }
 
-  fun setAllowedBufferTypes(bufferTypes: Buffer_Types) {
+  fun setAllowedBufferTypes(bufferTypes: BufferInfo.Type.Bitset) {
     _allowedBufferTypes = bufferTypes
-    super.setAllowedBufferTypes(bufferTypes.toInt())
+    super.setAllowedBufferTypes(bufferTypes.value.toInt())
   }
 
   override fun setAllowedBufferTypes(bufferTypes: Int) {
-    _allowedBufferTypes = Buffer_Type.of(bufferTypes.toShort())
+    _allowedBufferTypes = BufferInfo.Type.Bitset(bufferTypes.toShort())
     super.setAllowedBufferTypes(bufferTypes)
   }
 
@@ -241,7 +248,7 @@ class BufferViewConfig constructor(
   }
 
   override fun setMinimumActivity(activity: Int) {
-    _minimumActivity = Buffer_Activity.of(activity)
+    _minimumActivity = BufferInfo.Activity.Bitset(activity)
     super.setMinimumActivity(activity)
   }
 
@@ -297,12 +304,13 @@ class BufferViewConfig constructor(
       field = value
       live_config.onNext(Unit)
     }
-  private var _allowedBufferTypes: Buffer_Types = Buffer_Type.of(*Buffer_Type.validValues)
+  private var _allowedBufferTypes: BufferInfo.Type.Bitset =
+    BufferInfo.Type.Bitset(*BufferInfo.Type.entries.toTypedArray())
     set(value) {
       field = value
       live_config.onNext(Unit)
     }
-  private var _minimumActivity: Buffer_Activities = Buffer_Activities.of(0u)
+  private var _minimumActivity: BufferInfo.Activity.Bitset = BufferInfo.Activity.Bitset()
     set(value) {
       field = value
       live_config.onNext(Unit)
@@ -348,7 +356,8 @@ class BufferViewConfig constructor(
         !_buffers.contains(info.bufferId) &&
         !_temporarilyRemovedBuffers.contains(info.bufferId) &&
         !_removedBuffers.contains(info.bufferId) &&
-        !info.type.hasFlag(Buffer_Type.StatusBuffer)) {
+      BufferInfo.Type.Status !in info.type
+    ) {
       insertBufferSorted(info, bufferSyncer)
     } else if (unhide && !_buffers.contains(info.bufferId) &&
                _temporarilyRemovedBuffers.contains(info.bufferId)) {
@@ -375,13 +384,14 @@ class BufferViewConfig constructor(
     inline fun <T> sortBuffers(list: List<T>, sortAlphabetically: Boolean,
                                crossinline bufferName: (T) -> String,
                                crossinline networkName: (T) -> String,
-                               crossinline type: (T) -> Buffer_Types) =
+                               crossinline type: (T) -> BufferInfo.Type.Bitset
+    ) =
       list.let {
         if (sortAlphabetically) list.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER,
                                                           bufferName))
         else list
       }.sortedBy {
-        !type(it).hasFlag(Buffer_Type.StatusBuffer)
+        BufferInfo.Type.Status !in type(it)
       }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, networkName))
   }
 }

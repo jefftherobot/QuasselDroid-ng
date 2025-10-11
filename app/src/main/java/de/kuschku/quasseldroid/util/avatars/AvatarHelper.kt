@@ -56,7 +56,7 @@ object AvatarHelper {
     avatar(settings, HostmaskHelper.user(message.sender), message.realName, message.avatarUrl, size)
 
   fun avatar(settings: MessageSettings, message: MessageData, size: Int? = null) =
-    avatar(settings, HostmaskHelper.user(message.sender), message.realName, message.avatarUrl, size)
+    avatar(settings, HostmaskHelper.user(message.sender ?: ""), message.realName ?: "", message.avatarUrl, size)
 
   fun avatar(settings: MessageSettings, user: IrcUserItem, size: Int? = null) =
     avatar(settings, HostmaskHelper.user(user.hostmask), user.realname.toString(), null, size)

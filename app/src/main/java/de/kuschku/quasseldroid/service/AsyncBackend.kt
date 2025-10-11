@@ -19,7 +19,7 @@
 
 package de.kuschku.quasseldroid.service
 
-import de.kuschku.libquassel.protocol.BufferId
+import de.justjanne.libquassel.protocol.model.BufferId
 import de.kuschku.libquassel.util.compatibility.HandlerService
 import de.kuschku.quasseldroid.Backend
 

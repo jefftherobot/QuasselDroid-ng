@@ -19,7 +19,7 @@
 
 package de.kuschku.quasseldroid.viewmodel.data
 
-import de.kuschku.libquassel.quassel.BufferInfo
+import de.justjanne.libquassel.protocol.model.BufferInfo
 import de.kuschku.libquassel.quassel.syncables.IrcUser
 import de.kuschku.libquassel.quassel.syncables.Network
 

@@ -23,11 +23,11 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import de.justjanne.libquassel.protocol.model.QuasselFeature
 import de.kuschku.libquassel.protocol.QVariant_
 import de.kuschku.libquassel.protocol.coresetup.CoreSetupBackend
 import de.kuschku.libquassel.protocol.coresetup.CoreSetupData
 import de.kuschku.libquassel.protocol.message.HandshakeMessage
-import de.kuschku.libquassel.quassel.ExtendedFeature
 import de.kuschku.libquassel.util.helper.value
 import de.kuschku.quasseldroid.persistence.models.Account
 import de.kuschku.quasseldroid.ui.setup.ServiceBoundSetupActivity
@@ -72,7 +72,8 @@ class CoreSetupActivity : ServiceBoundSetupActivity() {
   override val fragments
     get() = if ((initData.getSerializable("data") as? CoreSetupData)
         ?.features
-        ?.hasFeature(ExtendedFeature.Authenticators) == true) {
+        ?.contains(QuasselFeature.Legacy.Authenticators) == true
+    ) {
       listOf(
         CoreStorageBackendChooseSlide(),
         CoreStorageBackendSetupSlide(),

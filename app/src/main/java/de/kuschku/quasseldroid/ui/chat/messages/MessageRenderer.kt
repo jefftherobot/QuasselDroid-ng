@@ -21,13 +21,13 @@ package de.kuschku.quasseldroid.ui.chat.messages
 
 import android.content.Context
 import androidx.annotation.LayoutRes
-import de.kuschku.libquassel.protocol.Message_Type
 import de.kuschku.quasseldroid.persistence.models.MessageData
 import de.kuschku.quasseldroid.viewmodel.data.FormattedMessage
 
 interface MessageRenderer {
   @LayoutRes
-  fun layout(type: Message_Type?,
+  fun layout(
+    type: de.justjanne.libquassel.protocol.model.Message.Type?,
              hasHighlight: Boolean,
              isFollowUp: Boolean,
              isEmoji: Boolean,
@@ -39,7 +39,7 @@ interface MessageRenderer {
   fun render(context: Context, message: DisplayMessage): FormattedMessage
 
   fun init(viewHolder: MessageAdapter.QuasselMessageViewHolder,
-           messageType: Message_Type?,
+           messageType: de.justjanne.libquassel.protocol.model.Message.Type?,
            hasHighlight: Boolean,
            isFollowUp: Boolean,
            isEmoji: Boolean,

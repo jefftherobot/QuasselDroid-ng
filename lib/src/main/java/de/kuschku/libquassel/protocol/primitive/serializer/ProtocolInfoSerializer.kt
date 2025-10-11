@@ -19,23 +19,24 @@
 
 package de.kuschku.libquassel.protocol.primitive.serializer
 
-import de.kuschku.libquassel.protocol.Protocol_Features
+import de.justjanne.libquassel.protocol.model.QuasselProtocolFeature
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.quassel.ProtocolInfo
-import de.kuschku.libquassel.quassel.QuasselFeatures
 import de.kuschku.libquassel.util.nio.ChainedByteBuffer
 import java.nio.ByteBuffer
 
 object ProtocolInfoSerializer : Serializer<ProtocolInfo> {
   override fun serialize(buffer: ChainedByteBuffer, data: ProtocolInfo,
-                         features: QuasselFeatures) {
-    UByteSerializer.serialize(buffer, data.flags.toUByte(), features)
+                         features: SerializationContext
+  ) {
+    UByteSerializer.serialize(buffer, data.flags.value, features)
     UShortSerializer.serialize(buffer, data.data, features)
     UByteSerializer.serialize(buffer, data.version, features)
   }
 
-  override fun deserialize(buffer: ByteBuffer, features: QuasselFeatures): ProtocolInfo {
+  override fun deserialize(buffer: ByteBuffer, features: SerializationContext): ProtocolInfo {
     return ProtocolInfo(
-      Protocol_Features.of(UByteSerializer.deserialize(buffer, features).toUInt()),
+      QuasselProtocolFeature.Bitset(UByteSerializer.deserialize(buffer, features)),
       UShortSerializer.deserialize(buffer, features),
       UByteSerializer.deserialize(buffer, features)
     )

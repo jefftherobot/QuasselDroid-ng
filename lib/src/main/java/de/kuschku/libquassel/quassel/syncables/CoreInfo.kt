@@ -19,8 +19,13 @@
 
 package de.kuschku.libquassel.quassel.syncables
 
-import de.kuschku.libquassel.protocol.*
-import de.kuschku.libquassel.quassel.QuasselFeatures
+import de.justjanne.libquassel.protocol.model.QuasselFeature
+import de.kuschku.libquassel.protocol.QVariant
+import de.kuschku.libquassel.protocol.QVariantMap
+import de.kuschku.libquassel.protocol.QVariant_
+import de.kuschku.libquassel.protocol.QtType
+import de.kuschku.libquassel.protocol.value
+import de.kuschku.libquassel.protocol.valueOr
 import de.kuschku.libquassel.quassel.syncables.interfaces.ICoreInfo
 import de.kuschku.libquassel.session.SignalProxy
 import io.reactivex.subjects.BehaviorSubject
@@ -65,9 +70,9 @@ class CoreInfo constructor(
             clientVersionDate = it["clientVersionDate"]?.value("") ?: "",
             connectedSince = it["connectedSince"]?.value(Instant.EPOCH) ?: Instant.EPOCH,
             secure = it["secure"]?.value(false) ?: false,
-            features = QuasselFeatures(
-              Legacy_Feature.of(it["features"]?.value(0) ?: 0),
-              it["featureList"]?.valueOr(::emptyList) ?: emptyList()
+            features = QuasselFeature.Serializer.decode(
+              it["features"]?.value(0)?.toUInt() ?: 0u,
+              it["featureList"]?.valueOr(::emptyList) ?: emptyList(),
             )
           )
         }
@@ -100,6 +105,6 @@ class CoreInfo constructor(
     val clientVersionDate: String,
     val connectedSince: Instant,
     val secure: Boolean,
-    val features: QuasselFeatures
+    val features: Set<QuasselFeature>
   )
 }

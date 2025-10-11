@@ -19,7 +19,7 @@
 
 package de.kuschku.quasseldroid.ui.info.user
 
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.quassel.syncables.IrcUser
 
 data class IrcUserMeta(

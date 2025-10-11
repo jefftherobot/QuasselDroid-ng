@@ -27,9 +27,9 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import de.kuschku.libquassel.protocol.*
-import de.kuschku.libquassel.quassel.BufferInfo
-import de.kuschku.libquassel.util.flag.hasFlag
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.util.helper.safeValue
 import de.kuschku.quasseldroid.R
 import de.kuschku.quasseldroid.databinding.WidgetArchivePlaceholderBinding
@@ -37,7 +37,11 @@ import de.kuschku.quasseldroid.databinding.WidgetBufferBinding
 import de.kuschku.quasseldroid.databinding.WidgetHeaderBinding
 import de.kuschku.quasseldroid.databinding.WidgetNetworkBinding
 import de.kuschku.quasseldroid.settings.MessageSettings
-import de.kuschku.quasseldroid.util.helper.*
+import de.kuschku.quasseldroid.util.helper.getVectorDrawableCompat
+import de.kuschku.quasseldroid.util.helper.loadAvatars
+import de.kuschku.quasseldroid.util.helper.styledAttributes
+import de.kuschku.quasseldroid.util.helper.tint
+import de.kuschku.quasseldroid.util.helper.visibleIf
 import de.kuschku.quasseldroid.util.lists.ListAdapter
 import de.kuschku.quasseldroid.util.ui.fastscroll.views.FastScrollRecyclerView
 import de.kuschku.quasseldroid.viewmodel.data.BufferListItem
@@ -107,7 +111,7 @@ class ArchiveListAdapter(
   }
 
   fun unselectAll() {
-    selectedBuffer.onNext(BufferId.MAX_VALUE)
+    selectedBuffer.onNext(BufferId(Int.MAX_VALUE))
   }
 
   override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ArchiveViewHolder {
@@ -119,26 +123,29 @@ class ArchiveListAdapter(
       ArchiveListItem.Type.PLACEHOLDER -> ArchiveViewHolder.PlaceholderViewHolder(
         WidgetArchivePlaceholderBinding.inflate(LayoutInflater.from(parent.context), parent, false)
       )
-      ArchiveListItem.Type.BUFFER      -> when (viewType.bufferType?.enabledValues()?.firstOrNull()) {
-        BufferInfo.Type.ChannelBuffer -> ArchiveViewHolder.BufferViewHolder.ChannelBuffer(
+      ArchiveListItem.Type.BUFFER -> when (viewType.bufferType?.firstOrNull()) {
+        BufferInfo.Type.Channel -> ArchiveViewHolder.BufferViewHolder.ChannelBuffer(
           WidgetBufferBinding.inflate(LayoutInflater.from(parent.context), parent, false),
           clickListener = clickListener,
           longClickListener = longClickListener,
           dragListener = dragListener
         )
-        BufferInfo.Type.QueryBuffer   -> ArchiveViewHolder.BufferViewHolder.QueryBuffer(
+
+        BufferInfo.Type.Query -> ArchiveViewHolder.BufferViewHolder.QueryBuffer(
           WidgetBufferBinding.inflate(LayoutInflater.from(parent.context), parent, false),
           clickListener = clickListener,
           longClickListener = longClickListener,
           dragListener = dragListener
         )
-        BufferInfo.Type.GroupBuffer   -> ArchiveViewHolder.BufferViewHolder.GroupBuffer(
+
+        BufferInfo.Type.Group -> ArchiveViewHolder.BufferViewHolder.GroupBuffer(
           WidgetBufferBinding.inflate(LayoutInflater.from(parent.context), parent, false),
           clickListener = clickListener,
           longClickListener = longClickListener,
           dragListener = dragListener
         )
-        BufferInfo.Type.StatusBuffer  -> ArchiveViewHolder.BufferViewHolder.StatusBuffer(
+
+        BufferInfo.Type.Status -> ArchiveViewHolder.BufferViewHolder.StatusBuffer(
           WidgetNetworkBinding.inflate(LayoutInflater.from(parent.context), parent, false),
           clickListener = clickListener,
           longClickListener = longClickListener,
@@ -164,7 +171,7 @@ class ArchiveListAdapter(
   data class ViewType(
     val type: ArchiveListItem.Type,
     val bufferStatus: BufferStatus?,
-    val bufferType: Buffer_Types?
+    val bufferType: BufferInfo.Type.Bitset?
   ) {
     constructor(item: ArchiveListItem) : this(
       type = item.type,
@@ -174,15 +181,15 @@ class ArchiveListAdapter(
 
     constructor(viewType: UInt) : this(
       type = ArchiveListItem.Type.of(viewType.shr(24).and(0xFFu).toUByte())
-             ?: throw IllegalArgumentException("Unknown View Type"),
+        ?: throw IllegalArgumentException("Unknown View Type"),
       bufferStatus = BufferStatus.of(viewType.shr(16).and(0xFFu).toUByte()),
-      bufferType = Buffer_Type.of(viewType.and(0xFFFFu).toUShort())
+      bufferType = BufferInfo.Type.Bitset(viewType.and(0xFFFFu).toShort())
     )
 
     fun compute(): UInt {
       val typeValue = type.value
       val bufferStatusValue = bufferStatus?.value ?: 0xFFu
-      val bufferTypeValue = bufferType?.value ?: 0xFFu
+      val bufferTypeValue = bufferType?.value?.toUInt() ?: 0xFFu
       return typeValue.toUInt().shl(24) +
              bufferStatusValue.toUInt().shl(16) +
              bufferTypeValue
@@ -269,9 +276,9 @@ class ArchiveListAdapter(
 
           binding.name.setTextColor(
             when {
-              item.props.bufferActivity.hasFlag(Buffer_Activity.Highlight)     -> highlight
-              item.props.bufferActivity.hasFlag(Buffer_Activity.NewMessage)    -> message
-              item.props.bufferActivity.hasFlag(Buffer_Activity.OtherActivity) -> activity
+              item.props.bufferActivity.contains(BufferInfo.Activity.Highlight) -> highlight
+              item.props.bufferActivity.contains(BufferInfo.Activity.Message) -> message
+              item.props.bufferActivity.contains(BufferInfo.Activity.Other) -> activity
               else                                                             -> none
             }
           )
@@ -354,9 +361,9 @@ class ArchiveListAdapter(
 
           binding.name.setTextColor(
             when {
-              item.props.bufferActivity.hasFlag(Buffer_Activity.Highlight)     -> highlight
-              item.props.bufferActivity.hasFlag(Buffer_Activity.NewMessage)    -> message
-              item.props.bufferActivity.hasFlag(Buffer_Activity.OtherActivity) -> activity
+              item.props.bufferActivity.contains(BufferInfo.Activity.Highlight) -> highlight
+              item.props.bufferActivity.contains(BufferInfo.Activity.Message) -> message
+              item.props.bufferActivity.contains(BufferInfo.Activity.Other) -> activity
               else                                                             -> none
             }
           )
@@ -432,9 +439,9 @@ class ArchiveListAdapter(
 
           binding.name.setTextColor(
             when {
-              item.props.bufferActivity.hasFlag(Buffer_Activity.Highlight)     -> highlight
-              item.props.bufferActivity.hasFlag(Buffer_Activity.NewMessage)    -> message
-              item.props.bufferActivity.hasFlag(Buffer_Activity.OtherActivity) -> activity
+              item.props.bufferActivity.contains(BufferInfo.Activity.Highlight) -> highlight
+              item.props.bufferActivity.contains(BufferInfo.Activity.Message) -> message
+              item.props.bufferActivity.contains(BufferInfo.Activity.Other) -> activity
               else                                                             -> none
             }
           )
@@ -505,9 +512,9 @@ class ArchiveListAdapter(
 
           binding.name.setTextColor(
             when {
-              item.props.bufferActivity.hasFlag(Buffer_Activity.Highlight)     -> highlight
-              item.props.bufferActivity.hasFlag(Buffer_Activity.NewMessage)    -> message
-              item.props.bufferActivity.hasFlag(Buffer_Activity.OtherActivity) -> activity
+              item.props.bufferActivity.contains(BufferInfo.Activity.Highlight) -> highlight
+              item.props.bufferActivity.contains(BufferInfo.Activity.Message) -> message
+              item.props.bufferActivity.contains(BufferInfo.Activity.Other) -> activity
               else                                                             -> none
             }
           )

@@ -26,13 +26,14 @@ import android.text.SpannableStringBuilder
 import androidx.annotation.ColorInt
 import com.bumptech.glide.Glide
 import com.bumptech.glide.RequestBuilder
-import de.kuschku.libquassel.protocol.*
-import de.kuschku.libquassel.quassel.BufferInfo
-import de.kuschku.libquassel.quassel.ExtendedFeature
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.Message
+import de.justjanne.libquassel.protocol.model.MsgId
+import de.justjanne.libquassel.protocol.model.QuasselFeature
 import de.kuschku.libquassel.quassel.syncables.IgnoreListManager
 import de.kuschku.libquassel.session.ISession
 import de.kuschku.libquassel.session.NotificationManager
-import de.kuschku.libquassel.util.flag.hasFlag
 import de.kuschku.libquassel.util.helper.clampOf
 import de.kuschku.libquassel.util.helper.or
 import de.kuschku.libquassel.util.irc.HostmaskHelper
@@ -108,7 +109,7 @@ class QuasselNotificationBackend @Inject constructor(
 
   override fun init(session: ISession) {
     initTime = Instant.now()
-    if (session.features.negotiated.hasFeature(ExtendedFeature.BacklogFilterType)) {
+    if (QuasselFeature.Extended.BacklogFilterType in session.features.features) {
       val buffers = session.bufferSyncer.bufferInfos()
       for (buffer in buffers) {
         val lastSeenId = session.bufferSyncer.lastSeenMsg(buffer.bufferId)
@@ -116,23 +117,26 @@ class QuasselNotificationBackend @Inject constructor(
 
         val level = buffer.type.let {
           when {
-            it hasFlag Buffer_Type.QueryBuffer   -> notificationSettings.query
-            it hasFlag Buffer_Type.ChannelBuffer -> notificationSettings.channel
-            else                                 -> notificationSettings.other
+            BufferInfo.Type.Query in it -> notificationSettings.query
+            BufferInfo.Type.Channel in it -> notificationSettings.channel
+            else -> notificationSettings.other
           }
         }
 
         when (level) {
           NotificationSettings.Level.ALL       -> {
             val activity = session.bufferSyncer.activity(buffer.bufferId)
-            if (activity.hasFlag(Message_Type.Plain) ||
-                activity.hasFlag(Message_Type.Action) ||
-                activity.hasFlag(Message_Type.Notice))
+            if (activity.contains(Message.Type.Plain) ||
+              activity.contains(Message.Type.Action) ||
+              activity.contains(Message.Type.Notice)
+            )
               session.backlogManager.requestBacklogFiltered(
                 buffer.bufferId, lastSeenId, MsgId(-1), 20, 0,
-                Message_Type.of(Message_Type.Plain,
-                                Message_Type.Action,
-                                Message_Type.Notice).toInt(),
+                Message.Type.Bitset(
+                  Message.Type.Plain,
+                  Message.Type.Action,
+                  Message.Type.Notice
+                ).value,
                 0
               ) {
                 processMessages(session, true, *it.toTypedArray())
@@ -144,10 +148,13 @@ class QuasselNotificationBackend @Inject constructor(
             if (highlightCount != 0) {
               session.backlogManager.requestBacklogFiltered(
                 buffer.bufferId, lastSeenId, MsgId(-1), 20, 0,
-                Message_Type.of(Message_Type.Plain,
-                                Message_Type.Action,
-                                Message_Type.Notice).toInt(),
-                Message_Flag.of(Message_Flag.Highlight).toInt()
+                Message.Type.Bitset(
+                  Message.Type.Plain,
+                  Message.Type.Action,
+                  Message.Type.Notice
+                ).value,
+                Message.Flag.Bitset(Message.Flag.Highlight)
+                  .value
               ) {
                 processMessages(session, true, *it.toTypedArray())
                 false
@@ -163,7 +170,7 @@ class QuasselNotificationBackend @Inject constructor(
       // Cleanup
       val removedBuffers = database.notifications().buffers().minus(buffers.map(BufferInfo::bufferId))
       for (removedBuffer in removedBuffers) {
-        database.notifications().markRead(removedBuffer, MsgId.MAX_VALUE)
+        database.notifications().markRead(removedBuffer, MsgId(Long.MAX_VALUE))
       }
 
       // Update notifications to have actions
@@ -201,15 +208,15 @@ class QuasselNotificationBackend @Inject constructor(
     val results = messages.filter {
       val level = it.bufferInfo.type.let {
         when {
-          it hasFlag Buffer_Type.QueryBuffer   -> notificationSettings.query
-          it hasFlag Buffer_Type.ChannelBuffer -> notificationSettings.channel
-          else                                 -> notificationSettings.other
+          BufferInfo.Type.Query in it -> notificationSettings.query
+          BufferInfo.Type.Channel in it -> notificationSettings.channel
+          else -> notificationSettings.other
         }
       }
 
       when (level) {
         NotificationSettings.Level.ALL       -> true
-        NotificationSettings.Level.HIGHLIGHT -> it.flag.hasFlag(Message_Flag.Highlight)
+        NotificationSettings.Level.HIGHLIGHT -> it.flag.contains(Message.Flag.Highlight)
         NotificationSettings.Level.NONE      -> false
       }
     }.filter {
@@ -221,11 +228,11 @@ class QuasselNotificationBackend @Inject constructor(
         it.content, it.sender, it.type, networkName, bufferName
       ) == IgnoreListManager.StrictnessType.UnmatchedStrictness
     }.filter {
-      it.type.hasFlag(Message_Type.Plain) ||
-      it.type.hasFlag(Message_Type.Notice) ||
-      it.type.hasFlag(Message_Type.Action)
+      Message.Type.Plain in it.type ||
+        Message.Type.Notice in it.type ||
+        Message.Type.Action in it.type
     }.filter {
-      !it.flag.hasFlag(Message_Flag.Self)
+      Message.Flag.Self !in it.flag
     }.filter {
       it.messageId > session.bufferSyncer.lastSeenMsg(it.bufferInfo.bufferId)
     }.map {
@@ -242,11 +249,11 @@ class QuasselNotificationBackend @Inject constructor(
         bufferType = it.bufferInfo.type,
         networkId = it.bufferInfo.networkId,
         networkName = network?.networkName() ?: "",
-        sender = it.sender,
-        senderPrefixes = it.senderPrefixes,
-        realName = it.realName,
-        avatarUrl = it.avatarUrl,
-        content = it.content,
+        sender = it.sender ?: "",
+        senderPrefixes = it.senderPrefixes ?: "",
+        realName = it.realName ?: "",
+        avatarUrl = it.avatarUrl ?: "",
+        content = it.content ?: "",
         ownNick = me?.nick() ?: "",
         ownIdent = me?.user() ?: "",
         ownRealName = me?.realName() ?: "",
@@ -348,7 +355,7 @@ class QuasselNotificationBackend @Inject constructor(
 
       val notificationData = data.map {
         val nick = SpannableStringBuilder().apply {
-          append(contentFormatter.formatPrefix(it.senderPrefixes))
+          append(contentFormatter.formatPrefix(it.senderPrefixes ?: ""))
           append(contentFormatter.formatNick(
             it.sender,
             senderColors = senderColors,
@@ -368,7 +375,7 @@ class QuasselNotificationBackend @Inject constructor(
             HostmaskHelper.user(it.sender),
             it.realName,
             it.avatarUrl,
-            it.flag.hasFlag(Message_Flag.Self)
+            Message.Flag.Self in it.flag
           )
         )
       }

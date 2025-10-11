@@ -19,8 +19,8 @@
 
 package de.kuschku.libquassel.integration
 
-import de.kuschku.libquassel.protocol.IdentityId
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.IdentityId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.util.withTestSession
 import org.junit.jupiter.api.Test
 

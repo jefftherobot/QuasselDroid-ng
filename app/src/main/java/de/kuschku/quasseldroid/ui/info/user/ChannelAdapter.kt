@@ -23,8 +23,8 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import de.kuschku.libquassel.protocol.NetworkId
-import de.kuschku.libquassel.quassel.BufferInfo
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.quasseldroid.databinding.WidgetBufferBinding
 import de.kuschku.quasseldroid.util.helper.visibleIf
 import de.kuschku.quasseldroid.util.lists.ListAdapter

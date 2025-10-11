@@ -21,7 +21,7 @@ package de.kuschku.quasseldroid.util.irc.format.model
 
 import android.text.Spannable
 import android.text.Spanned
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.quasseldroid.util.irc.format.spans.ChannelLinkSpan
 import de.kuschku.quasseldroid.util.irc.format.spans.IrcBackgroundColorSpan
 import de.kuschku.quasseldroid.util.irc.format.spans.IrcBoldSpan

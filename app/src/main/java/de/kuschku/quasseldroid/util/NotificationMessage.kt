@@ -20,7 +20,7 @@
 package de.kuschku.quasseldroid.util
 
 import android.graphics.drawable.Drawable
-import de.kuschku.libquassel.protocol.MsgId
+import de.justjanne.libquassel.protocol.model.MsgId
 import org.threeten.bp.Instant
 
 data class NotificationMessage(

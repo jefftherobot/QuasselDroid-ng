@@ -20,6 +20,8 @@
 package de.kuschku.quasseldroid.ui.coresettings.chatlist
 
 import androidx.annotation.StringRes
-import de.kuschku.libquassel.protocol.Buffer_Activity
 
-data class MinimumActivityItem(val activity: Buffer_Activity, @StringRes val name: Int)
+data class MinimumActivityItem(
+  val activity: de.justjanne.libquassel.protocol.model.BufferInfo.Activity?,
+  @StringRes val name: Int
+)

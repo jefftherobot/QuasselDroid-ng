@@ -19,19 +19,21 @@
 
 package de.kuschku.libquassel.protocol.primitive.serializer
 
-import de.kuschku.libquassel.quassel.QuasselFeatures
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.quassel.syncables.interfaces.IDccConfig
 import de.kuschku.libquassel.util.nio.ChainedByteBuffer
 import java.nio.ByteBuffer
 
 object DccConfig_IpDetectionModeSerializer : Serializer<IDccConfig.IpDetectionMode> {
   override fun serialize(buffer: ChainedByteBuffer, data: IDccConfig.IpDetectionMode,
-                         features: QuasselFeatures) {
+                         features: SerializationContext
+  ) {
     UByteSerializer.serialize(buffer, data.value, features)
   }
 
   override fun deserialize(buffer: ByteBuffer,
-                           features: QuasselFeatures): IDccConfig.IpDetectionMode {
+                           features: SerializationContext
+  ): IDccConfig.IpDetectionMode {
     return IDccConfig.IpDetectionMode.of(UByteSerializer.deserialize(buffer, features))
   }
 }

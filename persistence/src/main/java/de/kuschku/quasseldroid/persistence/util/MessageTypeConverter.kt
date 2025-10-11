@@ -20,7 +20,8 @@
 package de.kuschku.quasseldroid.persistence.util
 
 import androidx.room.TypeConverter
-import de.kuschku.libquassel.protocol.*
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.Message
 import org.threeten.bp.Instant
 
 class MessageTypeConverter {
@@ -31,20 +32,20 @@ class MessageTypeConverter {
   fun convertInstant(value: Instant) = value.toEpochMilli()
 
   @TypeConverter
-  fun convertBufferTypes(value: Buffer_Types) = value.toShort()
+  fun convertBufferTypes(value: BufferInfo.Type.Bitset) = value.value
 
   @TypeConverter
-  fun convertBufferTypes(value: Short) = Buffer_Type.of(value)
+  fun convertBufferTypes(value: Short) = BufferInfo.Type.Bitset(value)
 
   @TypeConverter
-  fun convertMessageTypes(value: Message_Types) = value.toInt()
+  fun convertMessageTypes(value: Message.Type.Bitset) = value.value
 
   @TypeConverter
-  fun convertMessageTypes(value: Int) = Message.MessageType.of(value)
+  fun convertMessageTypes(value: Int) = Message.Type.Bitset(value)
 
   @TypeConverter
-  fun convertMessageFlags(value: Message_Flags) = value.toInt()
+  fun convertMessageFlags(value: Message.Flag.Bitset) = value.value
 
   @TypeConverter
-  fun convertMessageFlags(value: Int) = Message.MessageFlag.of(value)
+  fun convertMessageFlags(value: Int) = Message.Flag.Bitset(value)
 }

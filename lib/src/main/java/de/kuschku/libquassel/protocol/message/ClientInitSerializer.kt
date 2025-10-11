@@ -23,21 +23,20 @@ import de.kuschku.libquassel.protocol.QVariant
 import de.kuschku.libquassel.protocol.QVariantMap
 import de.kuschku.libquassel.protocol.QtType
 import de.kuschku.libquassel.protocol.value
-import de.kuschku.libquassel.util.flag.Flags
 
 object ClientInitSerializer : HandshakeMessageSerializer<HandshakeMessage.ClientInit> {
   override fun serialize(data: HandshakeMessage.ClientInit) = mapOf(
     "MsgType" to QVariant.of("ClientInit", QtType.QString),
     "ClientVersion" to QVariant.of(data.clientVersion, QtType.QString),
     "ClientDate" to QVariant.of(data.buildDate, QtType.QString),
-    "Features" to QVariant.of(data.clientFeatures?.toUInt(), QtType.UInt),
+    "Features" to QVariant.of(data.clientFeatures, QtType.UInt),
     "FeatureList" to QVariant.of(data.featureList, QtType.QStringList)
   )
 
   override fun deserialize(data: QVariantMap) = HandshakeMessage.ClientInit(
     clientVersion = data["ClientVersion"].value(),
     buildDate = data["ClientDate"].value(),
-    clientFeatures = Flags.of(data["Features"].value(0u)),
+    clientFeatures = data["Features"].value(0u),
     featureList = data["FeatureList"].value(emptyList())
   )
 }

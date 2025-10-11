@@ -19,8 +19,8 @@
 
 package de.kuschku.libquassel.protocol.primitive.serializer
 
-import de.kuschku.libquassel.protocol.Protocol
-import de.kuschku.libquassel.protocol.Protocol_Feature
+import de.justjanne.libquassel.protocol.model.QuasselProtocol
+import de.justjanne.libquassel.protocol.model.QuasselProtocolFeature
 import de.kuschku.libquassel.quassel.ProtocolInfo
 import de.kuschku.libquassel.util.deserialize
 import de.kuschku.libquassel.util.roundTrip
@@ -31,7 +31,7 @@ class ProtocolInfoSerializerTest {
   @Test
   fun testNone() {
     val data = ProtocolInfo(
-      flags = Protocol_Feature.of(),
+      flags = QuasselProtocolFeature.Bitset(),
       data = 0u,
       version = 0u
     )
@@ -44,12 +44,12 @@ class ProtocolInfoSerializerTest {
   @Test
   fun testUsual() {
     val data = ProtocolInfo(
-      flags = Protocol_Feature.of(
-        Protocol_Feature.TLS,
-        Protocol_Feature.Compression
+      flags = QuasselProtocolFeature.Bitset(
+        QuasselProtocolFeature.TLS,
+        QuasselProtocolFeature.Compression
       ),
       data = 0u,
-      version = Protocol.Datastream.toUByte()
+      version = QuasselProtocol.Datastream.value
     )
     assertEquals(data, roundTrip(ProtocolInfoSerializer, data))
     // @formatter:off
@@ -60,9 +60,9 @@ class ProtocolInfoSerializerTest {
   @Test
   fun testExtreme() {
     val data = ProtocolInfo(
-      flags = Protocol_Feature.of(
-        Protocol_Feature.TLS,
-        Protocol_Feature.Compression
+      flags = QuasselProtocolFeature.Bitset(
+        QuasselProtocolFeature.TLS,
+        QuasselProtocolFeature.Compression
       ),
       data = 0xffffu,
       version = 0xffu

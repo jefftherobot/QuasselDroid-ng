@@ -20,9 +20,9 @@
 package de.kuschku.quasseldroid.viewmodel
 
 import android.os.Bundle
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.MsgId
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.MsgId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.util.Optional
 import de.kuschku.libquassel.util.helper.safeValue
 import de.kuschku.quasseldroid.viewmodel.data.FormattedMessage
@@ -33,7 +33,7 @@ open class ChatViewModel : QuasselViewModel() {
   val selectedMessages = BehaviorSubject.createDefault(emptyMap<MsgId, FormattedMessage>())
   val bufferSearch = BehaviorSubject.createDefault("")
   val expandedMessages = BehaviorSubject.createDefault(emptySet<MsgId>())
-  val bufferId = BehaviorSubject.createDefault(BufferId.MAX_VALUE)
+  val bufferId = BehaviorSubject.createDefault(BufferId(Int.MAX_VALUE))
   val bufferViewConfigId = BehaviorSubject.createDefault(-1)
   val recentlySentMessages = BehaviorSubject.createDefault(emptyList<CharSequence>())
   val recentlySentMessageIndex = BehaviorSubject.createDefault(-1)
@@ -41,7 +41,7 @@ open class ChatViewModel : QuasselViewModel() {
   val showHidden = BehaviorSubject.createDefault(false)
   val bufferSearchTemporarilyVisible = BehaviorSubject.createDefault(false)
   val expandedNetworks = BehaviorSubject.createDefault(emptyMap<NetworkId, Boolean>())
-  val selectedBufferId = BehaviorSubject.createDefault(BufferId.MAX_VALUE)
+  val selectedBufferId = BehaviorSubject.createDefault(BufferId(Int.MAX_VALUE))
 
   val chatToJoin = BehaviorSubject.createDefault(Optional.empty<Pair<NetworkId, String>>())
 

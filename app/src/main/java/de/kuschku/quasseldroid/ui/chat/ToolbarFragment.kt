@@ -27,9 +27,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.appcompat.widget.AppCompatImageView
 import com.bumptech.glide.Glide
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.quassel.BufferInfo
-import de.kuschku.libquassel.util.flag.hasFlag
+import de.justjanne.libquassel.protocol.model.BufferInfo
 import de.kuschku.libquassel.util.helper.combineLatest
 import de.kuschku.libquassel.util.helper.value
 import de.kuschku.quasseldroid.R
@@ -156,7 +154,7 @@ class ToolbarFragment : ServiceBoundFragment() {
             icon.visibility = View.GONE
           }
 
-          if (data?.info?.type?.hasFlag(Buffer_Type.StatusBuffer) == true) {
+          if (data?.info?.type?.contains(de.justjanne.libquassel.protocol.model.BufferInfo.Type.Status) == true) {
             this.title = data.network?.networkName()
           } else {
             this.title = data?.info?.bufferName
@@ -182,8 +180,8 @@ class ToolbarFragment : ServiceBoundFragment() {
     actionArea.setOnClickListener {
       val bufferData = modelHelper.bufferData.value
       bufferData?.info?.let { info ->
-        when (info.type.toInt()) {
-          BufferInfo.Type.QueryBuffer.toInt()   -> {
+        when (info.type.singleOrNull()) {
+          BufferInfo.Type.Query -> {
             UserInfoActivity.launch(
               requireContext(),
               bufferId = info.bufferId,
@@ -191,7 +189,8 @@ class ToolbarFragment : ServiceBoundFragment() {
               openBuffer = true
             )
           }
-          BufferInfo.Type.ChannelBuffer.toInt() -> {
+
+          BufferInfo.Type.Channel -> {
             ChannelInfoActivity.launch(
               requireContext(),
               bufferId = info.bufferId,

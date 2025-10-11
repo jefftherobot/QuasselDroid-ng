@@ -27,7 +27,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.system.ErrnoException
@@ -42,16 +41,21 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.core.app.ActivityCompat
+import androidx.core.net.toUri
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.afollestad.materialdialogs.MaterialDialog
 import com.google.android.material.bottomsheet.BottomSheetBehavior
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.IdentityId
+import de.justjanne.libquassel.protocol.model.Message
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.connection.ConnectionState
 import de.kuschku.libquassel.connection.ProtocolVersionException
 import de.kuschku.libquassel.connection.QuasselSecurityException
-import de.kuschku.libquassel.protocol.*
 import de.kuschku.libquassel.protocol.coresetup.CoreSetupData
 import de.kuschku.libquassel.protocol.message.HandshakeMessage
 import de.kuschku.libquassel.quassel.syncables.Identity
@@ -62,15 +66,24 @@ import de.kuschku.libquassel.session.ISession
 import de.kuschku.libquassel.util.Optional
 import de.kuschku.libquassel.util.compatibility.LoggingHandler.Companion.log
 import de.kuschku.libquassel.util.compatibility.LoggingHandler.LogLevel.INFO
-import de.kuschku.libquassel.util.flag.and
-import de.kuschku.libquassel.util.flag.hasFlag
-import de.kuschku.libquassel.util.flag.or
-import de.kuschku.libquassel.util.helper.*
+import de.kuschku.libquassel.util.helper.combineLatest
+import de.kuschku.libquassel.util.helper.invoke
+import de.kuschku.libquassel.util.helper.mapMap
+import de.kuschku.libquassel.util.helper.mapOrElse
+import de.kuschku.libquassel.util.helper.mapSwitchMap
+import de.kuschku.libquassel.util.helper.nullIf
+import de.kuschku.libquassel.util.helper.safeValue
+import de.kuschku.libquassel.util.helper.value
 import de.kuschku.quasseldroid.Keys
 import de.kuschku.quasseldroid.R
 import de.kuschku.quasseldroid.databinding.ActivityMainBinding
 import de.kuschku.quasseldroid.defaults.DefaultNetworkServer
-import de.kuschku.quasseldroid.persistence.dao.*
+import de.kuschku.quasseldroid.persistence.dao.clear
+import de.kuschku.quasseldroid.persistence.dao.findById
+import de.kuschku.quasseldroid.persistence.dao.get
+import de.kuschku.quasseldroid.persistence.dao.listenDefaultFiltered
+import de.kuschku.quasseldroid.persistence.dao.listenRx
+import de.kuschku.quasseldroid.persistence.dao.setFiltered
 import de.kuschku.quasseldroid.persistence.db.AccountDatabase
 import de.kuschku.quasseldroid.persistence.db.QuasselDatabase
 import de.kuschku.quasseldroid.persistence.models.Filtered
@@ -94,7 +107,12 @@ import de.kuschku.quasseldroid.ui.setup.network.NetworkSetupActivity
 import de.kuschku.quasseldroid.ui.setup.user.UserSetupActivity
 import de.kuschku.quasseldroid.util.backport.OsConstants
 import de.kuschku.quasseldroid.util.deceptive_networks.DeceptiveNetworkDialog
-import de.kuschku.quasseldroid.util.helper.*
+import de.kuschku.quasseldroid.util.helper.editCommit
+import de.kuschku.quasseldroid.util.helper.isValid
+import de.kuschku.quasseldroid.util.helper.retint
+import de.kuschku.quasseldroid.util.helper.sha1Fingerprint
+import de.kuschku.quasseldroid.util.helper.styledAttributes
+import de.kuschku.quasseldroid.util.helper.toLiveData
 import de.kuschku.quasseldroid.util.irc.format.IrcFormatDeserializer
 import de.kuschku.quasseldroid.util.listener.AutocompleteTextHandler
 import de.kuschku.quasseldroid.util.listener.AutocompleteTextListener
@@ -301,19 +319,17 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
       modelHelper.bufferViewConfig,
       filtered
     ).map { (config, bufferList) ->
-      val minimumActivity: Buffer_Activity = config?.minimumActivity()?.enabledValues()?.maxOrNull()
-        ?: Buffer_Activity.NoActivity
+      val minimumActivity: Int =
+        config?.minimumActivity()?.maxOfOrNull { it.value } ?: 0
 
-      val maxActivity: Buffer_Activity = bufferList.mapNotNull {
-        it.bufferActivity.enabledValues().maxOrNull()
-      }.maxOrNull() ?: Buffer_Activity.NoActivity
+      val maxActivity: Int = bufferList.maxOfOrNull { it.bufferActivity.value } ?: 0
 
       val hasNotifications = bufferList.any { props ->
         when {
-          props.info.type hasFlag Buffer_Type.QueryBuffer ->
-            props.bufferActivity hasFlag Buffer_Activity.NewMessage
+          props.info.type.contains(BufferInfo.Type.Query) ->
+            props.bufferActivity.contains(BufferInfo.Activity.Message)
 
-          props.info.type hasFlag Buffer_Type.ChannelBuffer ->
+          props.info.type.contains(BufferInfo.Type.Channel) ->
             props.highlights > 0
 
           else -> false
@@ -321,7 +337,7 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
       }
 
       Pair(
-        if (maxActivity < minimumActivity) Buffer_Activity.NoActivity
+        if (maxActivity < minimumActivity) null
         else maxActivity,
         hasNotifications
       )
@@ -344,15 +360,15 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
           setHomeAsUpIndicator(
             when {
               notificationSettings.showAllActivitiesInToolbar &&
-                activity == Buffer_Activity.Highlight ->
+                activity == BufferInfo.Activity.Highlight.value ->
                 toggleHighlight
 
               notificationSettings.showAllActivitiesInToolbar &&
-                activity == Buffer_Activity.NewMessage ->
+                activity == BufferInfo.Activity.Message.value ->
                 toggleNewMessage
 
               notificationSettings.showAllActivitiesInToolbar &&
-                activity == Buffer_Activity.OtherActivity ->
+                activity == BufferInfo.Activity.Other.value ->
                 toggleOtherActivity
 
               hasNotifications ->
@@ -385,7 +401,7 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
     combineLatest(modelHelper.allBuffers, chatViewModel.bufferId).map { (buffers, current) ->
       if (current.isValidId()) Optional.empty()
       else Optional.ofNullable(buffers.firstOrNull {
-        it.networkId == NetworkId(-current.id) && it.type.hasFlag(Buffer_Type.StatusBuffer)
+        it.networkId == NetworkId(-current.id) && it.type.contains(BufferInfo.Type.Status)
       })
     }.toLiveData().observe(this) { info ->
       info?.orNull()?.let {
@@ -735,7 +751,7 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
     val missingFeatures: Observable<List<MissingFeature>> =
       modelHelper.connectedSession.mapMap { session ->
         RequiredFeatures.features.filter {
-          it.feature !in session.features.core.enabledFeatures
+          it.feature !in session.features.coreFeatures
         }
       }.mapOrElse(emptyList())
 
@@ -791,7 +807,7 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
       } else {
         if (connectedAccount != accountId) {
           if (resources.getBoolean(R.bool.buffer_drawer_exists) &&
-            chatViewModel.bufferId.safeValue == BufferId.MAX_VALUE &&
+            chatViewModel.bufferId.safeValue == BufferId(Int.MAX_VALUE) &&
             !restoredDrawerState
           ) {
             binding.drawerLayout.openDrawer(GravityCompat.START)
@@ -874,7 +890,7 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
     // Only show nick list when we’re in a channel bufferId
     modelHelper.bufferDataThrottled.toLiveData().observe(this) {
       bufferData = it
-      if (bufferData?.info?.type?.hasFlag(Buffer_Type.ChannelBuffer) == true) {
+      if (bufferData?.info?.type?.contains(BufferInfo.Type.Channel) == true) {
         binding.drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED, GravityCompat.END)
       } else {
         binding.drawerLayout.setDrawerLockMode(
@@ -916,7 +932,7 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
         listOfNotNull(buffers.find {
           it.networkId == networkId &&
             it.bufferName == channel &&
-            it.type.hasFlag(Buffer_Type.ChannelBuffer)
+            it.type.contains(BufferInfo.Type.Channel)
         })
       }
     }.filter {
@@ -934,7 +950,7 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
     super.onDestroy()
   }
 
-  override fun onNewIntent(intent: Intent?) {
+  override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
   }
@@ -1019,11 +1035,11 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
 
     menuInflater.inflate(R.menu.activity_main, menu)
     menu?.findItem(R.id.action_nicklist)?.isVisible =
-      bufferData?.info?.type?.hasFlag(Buffer_Type.ChannelBuffer)
+      bufferData?.info?.type?.contains(BufferInfo.Type.Channel)
         ?: false
     menu?.findItem(R.id.action_filter_messages)?.isVisible =
-      (bufferData?.info?.type?.hasFlag(Buffer_Type.ChannelBuffer) ?: false ||
-        bufferData?.info?.type?.hasFlag(Buffer_Type.QueryBuffer) ?: false)
+      (bufferData?.info?.type?.contains(BufferInfo.Type.Channel) ?: false ||
+        bufferData?.info?.type?.contains(BufferInfo.Type.Query) ?: false)
     menu?.retint(binding.layoutMain.layoutToolbar.toolbar.context)
     menu?.findItem(R.id.action_nicklist)?.icon = NickCountDrawable(
       bufferData?.userCount ?: 0,
@@ -1055,24 +1071,24 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
             buffer,
             accountDatabase.accounts().findById(accountId)?.defaultFiltered ?: 0
           )
-          val filtered = Message_Type.of(filteredRaw)
-          val flags = uintArrayOf(
-            Message.MessageType.Join.bit or Message.MessageType.NetsplitJoin.bit,
-            Message.MessageType.Part.bit,
-            Message.MessageType.Quit.bit or Message.MessageType.NetsplitQuit.bit,
-            Message.MessageType.Nick.bit,
-            Message.MessageType.Mode.bit,
-            Message.MessageType.Topic.bit
+          val filtered = filteredRaw
+          val flags = intArrayOf(
+            Message.Type.Join.value or Message.Type.NetsplitJoin.value,
+            Message.Type.Part.value,
+            Message.Type.Quit.value or Message.Type.NetsplitQuit.value,
+            Message.Type.Nick.value,
+            Message.Type.Mode.value,
+            Message.Type.Topic.value
           )
           val selectedIndices = flags.withIndex().mapNotNull { (index, flag) ->
-            if ((filtered and flag).isNotEmpty()) index
+            if ((filtered and flag) != 0) index
             else null
           }.toTypedArray()
 
           MaterialDialog.Builder(this)
             .title(R.string.label_filter_messages)
             .items(R.array.message_filter_types)
-            .itemsIds(flags.toIntArray())
+            .itemsIds(flags)
             .itemsCallbackMultiChoice(selectedIndices) { _, _, _ -> false }
             .positiveText(R.string.label_select)
             .negativeText(R.string.label_use_default)
@@ -1088,10 +1104,11 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
                 val newlyFiltered = selected
                   .asSequence()
                   .map { flags[it] }
-                  .fold(Message_Type.of()) { acc, i -> acc or i }
+                  .fold(0) { acc, i -> acc or i }
+                  .let { Message.Type.Bitset(it) }
 
-                accountDatabase.accounts().setFiltered(accountId, newlyFiltered.value.toInt())
-                database.filtered().setFiltered(accountId, buffer, newlyFiltered.value.toInt())
+                accountDatabase.accounts().setFiltered(accountId, newlyFiltered.value)
+                database.filtered().setFiltered(accountId, buffer, newlyFiltered.value)
               }
             }
             .onPositive { dialog, _ ->
@@ -1100,10 +1117,11 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
                 val newlyFiltered = selected
                   .asSequence()
                   .map { flags[it] }
-                  .fold(Message_Type.of()) { acc, i -> acc or i }
+                  .fold(0) { acc, i -> acc or i }
+                  .let { Message.Type.Bitset(it) }
 
                 database.filtered().replace(
-                  Filtered.of(accountId, buffer, newlyFiltered.value.toInt())
+                  Filtered.of(accountId, buffer, newlyFiltered.value)
                 )
               }
             }
@@ -1142,6 +1160,7 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
     else -> super.onOptionsItemSelected(item)
   }
 
+  @SuppressLint("GestureBackNavigation")
   override fun onBackPressed() {
     if (chatlineFragment?.historyBottomSheet?.state == BottomSheetBehavior.STATE_EXPANDED) {
       chatlineFragment?.historyBottomSheet?.state = BottomSheetBehavior.STATE_HIDDEN
@@ -1181,7 +1200,7 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
     startedSelection = true
     connectedAccount = AccountId(-1L)
     restoredDrawerState = false
-    openBuffer(bufferId = BufferId.MAX_VALUE)
+    openBuffer(bufferId = BufferId(Int.MAX_VALUE))
     chatViewModel.resetAccount()
   }
 
@@ -1234,7 +1253,7 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
           val info = session.bufferSyncer.find(
             bufferName = channel,
             networkId = networkId,
-            type = Buffer_Type.of(Buffer_Type.ChannelBuffer)
+            type = BufferInfo.Type.Bitset(BufferInfo.Type.Channel)
           )
 
           if (info != null && !forceJoin) {
@@ -1248,7 +1267,7 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
 
             session.bufferSyncer.find(
               networkId = networkId,
-              type = Buffer_Type.of(Buffer_Type.StatusBuffer)
+              type = BufferInfo.Type.Bitset(BufferInfo.Type.Status)
             )?.let { statusInfo ->
               session.rpcHandler.sendInput(
                 statusInfo, "/join $channel"
@@ -1271,7 +1290,7 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
           val info = session.bufferSyncer.find(
             bufferName = nickName,
             networkId = networkId,
-            type = Buffer_Type.of(Buffer_Type.QueryBuffer)
+            type = BufferInfo.Type.Bitset(BufferInfo.Type.Query)
           )
 
           if (info != null && !forceJoin) {
@@ -1281,7 +1300,7 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
               listOfNotNull(it.find {
                 it.networkId == networkId &&
                   it.bufferName == nickName &&
-                  it.type.hasFlag(Buffer_Type.QueryBuffer)
+                  it.type.contains(BufferInfo.Type.Query)
               })
             }.filter {
               it.isNotEmpty()
@@ -1293,7 +1312,7 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
 
             session.bufferSyncer.find(
               networkId = networkId,
-              type = Buffer_Type.of(Buffer_Type.StatusBuffer)
+              type = BufferInfo.Type.Bitset(BufferInfo.Type.Status)
             )?.let { statusInfo ->
               session.rpcHandler.sendInput(
                 statusInfo, "/query $nickName"
@@ -1308,7 +1327,7 @@ class ChatActivity : ServiceBoundActivity(), SharedPreferences.OnSharedPreferenc
     Log.i("ChatActivity", "openUrl url=$url")
     try {
       startActivity(Intent(Intent.ACTION_VIEW).apply {
-        data = Uri.parse(url)
+        data = url.toUri()
       })
     } catch (e: ActivityNotFoundException) {
       Log.w("ChatActivity", "Unable to open URL: Activity was not found for $url")

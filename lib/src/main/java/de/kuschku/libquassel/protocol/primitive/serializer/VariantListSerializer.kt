@@ -19,21 +19,21 @@
 
 package de.kuschku.libquassel.protocol.primitive.serializer
 
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.protocol.QVariantList
 import de.kuschku.libquassel.protocol.QVariant_
-import de.kuschku.libquassel.quassel.QuasselFeatures
 import de.kuschku.libquassel.util.nio.ChainedByteBuffer
 import java.nio.ByteBuffer
 
 object VariantListSerializer : Serializer<QVariantList> {
-  override fun serialize(buffer: ChainedByteBuffer, data: QVariantList, features: QuasselFeatures) {
+  override fun serialize(buffer: ChainedByteBuffer, data: QVariantList, features: SerializationContext) {
     IntSerializer.serialize(buffer, data.size, features)
     data.forEach {
       VariantSerializer.serialize(buffer, it, features)
     }
   }
 
-  override fun deserialize(buffer: ByteBuffer, features: QuasselFeatures): QVariantList {
+  override fun deserialize(buffer: ByteBuffer, features: SerializationContext): QVariantList {
     val length = IntSerializer.deserialize(buffer, features)
     val result = mutableListOf<QVariant_>()
     for (i in 0 until length) {

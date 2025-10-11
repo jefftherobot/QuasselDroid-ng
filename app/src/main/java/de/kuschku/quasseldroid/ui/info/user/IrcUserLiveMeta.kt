@@ -19,8 +19,7 @@
 
 package de.kuschku.quasseldroid.ui.info.user
 
-import de.kuschku.libquassel.protocol.NetworkId
-import de.kuschku.libquassel.quassel.BufferInfo
+import de.justjanne.libquassel.protocol.model.BufferInfo
 import de.kuschku.libquassel.quassel.syncables.IgnoreListManager
 import de.kuschku.libquassel.quassel.syncables.IrcUser
 import de.kuschku.libquassel.quassel.syncables.Network

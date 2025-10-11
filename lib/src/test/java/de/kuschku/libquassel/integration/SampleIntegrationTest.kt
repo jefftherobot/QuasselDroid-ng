@@ -19,7 +19,7 @@
 
 package de.kuschku.libquassel.integration
 
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.protocol.QVariant_
 import de.kuschku.libquassel.protocol.QtType
 import de.kuschku.libquassel.protocol.QuasselType

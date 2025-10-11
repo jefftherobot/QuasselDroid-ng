@@ -20,7 +20,7 @@
 package de.kuschku.quasseldroid.viewmodel
 
 import androidx.lifecycle.ViewModel
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import io.reactivex.subjects.BehaviorSubject
 
 class QueryCreateViewModel : ViewModel() {

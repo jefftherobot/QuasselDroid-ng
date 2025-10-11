@@ -19,14 +19,13 @@
 
 package de.kuschku.libquassel.quassel.syncables
 
+import de.justjanne.libquassel.protocol.model.BufferInfo
 import de.kuschku.libquassel.protocol.QVariant
 import de.kuschku.libquassel.protocol.QVariantMap
 import de.kuschku.libquassel.protocol.QtType
 import de.kuschku.libquassel.protocol.valueOr
-import de.kuschku.libquassel.quassel.BufferInfo
 import de.kuschku.libquassel.quassel.syncables.interfaces.IAliasManager
 import de.kuschku.libquassel.quassel.syncables.interfaces.IAliasManager.Alias
-import de.kuschku.libquassel.quassel.syncables.interfaces.ISyncableObject
 import de.kuschku.libquassel.session.SignalProxy
 import io.reactivex.Observable
 import io.reactivex.subjects.BehaviorSubject

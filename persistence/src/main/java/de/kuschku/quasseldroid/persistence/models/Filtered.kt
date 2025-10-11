@@ -21,15 +21,14 @@ package de.kuschku.quasseldroid.persistence.models
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.BufferId_Type
+import de.justjanne.libquassel.protocol.model.BufferId
 import de.kuschku.quasseldroid.persistence.util.AccountId
 
 @Entity(tableName = "filtered", primaryKeys = ["accountId", "bufferId"])
 data class Filtered(
   var accountId: Long,
   @ColumnInfo(name = "bufferId")
-  var rawBufferId: BufferId_Type,
+  var rawBufferId: Int,
   var filtered: Int
 ) {
   inline val bufferId

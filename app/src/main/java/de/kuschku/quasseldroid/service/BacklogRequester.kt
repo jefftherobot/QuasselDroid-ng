@@ -19,9 +19,9 @@
 
 package de.kuschku.quasseldroid.service
 
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.Message
-import de.kuschku.libquassel.protocol.MsgId
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.Message
+import de.justjanne.libquassel.protocol.model.MsgId
 import de.kuschku.libquassel.session.ISession
 import de.kuschku.libquassel.util.Optional
 import de.kuschku.libquassel.util.compatibility.LoggingHandler.Companion.log
@@ -65,7 +65,7 @@ class BacklogRequester(
         ) {
           if (it.isNotEmpty()) {
             missing -= it.count {
-              (it.type.value and filtered.toUInt().inv()) != 0u &&
+              (it.type.value and filtered.inv()) != 0 &&
               !QuasselBacklogStorage.isIgnored(session, it)
             }
             val hasLoadedAll = missing == 0

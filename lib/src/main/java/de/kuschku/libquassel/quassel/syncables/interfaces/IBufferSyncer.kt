@@ -22,7 +22,13 @@ package de.kuschku.libquassel.quassel.syncables.interfaces
 import de.justjanne.libquassel.annotations.ProtocolSide
 import de.justjanne.libquassel.annotations.SyncedCall
 import de.justjanne.libquassel.annotations.SyncedObject
-import de.kuschku.libquassel.protocol.*
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.MsgId
+import de.kuschku.libquassel.protocol.QVariantList
+import de.kuschku.libquassel.protocol.QVariantMap
+import de.kuschku.libquassel.protocol.QtType
+import de.kuschku.libquassel.protocol.QuasselType
+import de.kuschku.libquassel.protocol.qVariant
 
 @SyncedObject(name = "BufferSyncer")
 interface IBufferSyncer : ISyncableObject {
@@ -54,11 +60,11 @@ interface IBufferSyncer : ISyncableObject {
   }
 
   @SyncedCall(target = ProtocolSide.CLIENT)
-  fun mergeBuffersPermanently(buffer: BufferId, buffer2: BufferId) {
+  fun mergeBuffersPermanently(buffer1: BufferId, buffer2: BufferId) {
     sync(
       target = ProtocolSide.CLIENT,
       "mergeBuffersPermanently",
-      qVariant(buffer, QuasselType.BufferId),
+      qVariant(buffer1, QuasselType.BufferId),
       qVariant(buffer2, QuasselType.BufferId),
     )
   }
@@ -152,12 +158,12 @@ interface IBufferSyncer : ISyncableObject {
   }
 
   @SyncedCall(target = ProtocolSide.CLIENT)
-  fun setBufferActivity(buffer: BufferId, types: Int) {
+  fun setBufferActivity(buffer: BufferId, activity: Int) {
     sync(
       target = ProtocolSide.CLIENT,
       "setBufferActivity",
       qVariant(buffer, QuasselType.BufferId),
-      qVariant(types, QtType.Int),
+      qVariant(activity, QtType.Int),
     )
   }
 

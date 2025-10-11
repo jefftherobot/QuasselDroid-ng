@@ -19,7 +19,11 @@
 
 package de.kuschku.libquassel.quassel.syncables
 
-import de.kuschku.libquassel.protocol.*
+import de.justjanne.libquassel.protocol.model.IdentityId
+import de.kuschku.libquassel.protocol.QVariant
+import de.kuschku.libquassel.protocol.QVariantMap
+import de.kuschku.libquassel.protocol.QtType
+import de.kuschku.libquassel.protocol.value
 import de.kuschku.libquassel.quassel.syncables.interfaces.ICertManager
 import de.kuschku.libquassel.session.SignalProxy
 import java.nio.ByteBuffer

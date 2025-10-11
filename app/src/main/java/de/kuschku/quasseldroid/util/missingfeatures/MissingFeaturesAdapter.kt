@@ -47,7 +47,7 @@ class MissingFeaturesAdapter :
     private val binding: WidgetMissingFeatureBinding
   ) : RecyclerView.ViewHolder(binding.root) {
     fun bind(item: MissingFeature) {
-      binding.name.text = item.feature.name
+      binding.name.text = item.feature.id
       binding.description.setText(item.description)
     }
   }

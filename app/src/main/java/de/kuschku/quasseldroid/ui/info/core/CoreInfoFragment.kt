@@ -29,7 +29,6 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import de.kuschku.libquassel.quassel.QuasselFeatures
 import de.kuschku.libquassel.ssl.X509Helper
 import de.kuschku.libquassel.ssl.commonName
 import de.kuschku.libquassel.ssl.organization
@@ -108,8 +107,7 @@ class CoreInfoFragment : ServiceBoundFragment() {
         val data = it?.first?.orNull()
         val connected = it?.second?.first
           ?: false
-        val features = it?.second?.second
-          ?: QuasselFeatures.empty()
+        val features = it?.second?.second.orEmpty()
 
         version.text = data?.quasselVersion?.let(Html::fromHtml)
         val versionTime = data?.quasselBuildDate?.toLongOrNull()
@@ -119,7 +117,7 @@ class CoreInfoFragment : ServiceBoundFragment() {
           data?.quasselBuildDate?.let(Html::fromHtml)
         versionDate.text = formattedVersionTime
         missingFeatureList = RequiredFeatures.features.filter {
-          it.feature !in features.enabledFeatures
+          it.feature !in features
         }
         missingFeatures.visibleIf(connected && missingFeatureList.isNotEmpty())
 

@@ -48,33 +48,33 @@ abstract class LegacyAccountDatabase : RoomDatabase() {
               DATABASE_NAME
             ).addMigrations(
               object : Migration(0, 1) {
-                override fun migrate(database: SupportSQLiteDatabase) {
-                  database.execSQL("DROP TABLE IF EXISTS cores")
-                  database.execSQL("create table cores (_id integer primary key autoincrement, name text not null, server text not null, port integer not null);")
+                override fun migrate(db: SupportSQLiteDatabase) {
+                  db.execSQL("DROP TABLE IF EXISTS cores")
+                  db.execSQL("create table cores (_id integer primary key autoincrement, name text not null, server text not null, port integer not null);")
 
-                  database.execSQL("DROP TABLE IF EXISTS user")
-                  database.execSQL("CREATE TABLE user(userid integer primary key autoincrement, username text not null, password text not null, coreid integer not null unique, foreign key(coreid) references cores(_id) ON DELETE CASCADE ON UPDATE CASCADE)")
+                  db.execSQL("DROP TABLE IF EXISTS user")
+                  db.execSQL("CREATE TABLE user(userid integer primary key autoincrement, username text not null, password text not null, coreid integer not null unique, foreign key(coreid) references cores(_id) ON DELETE CASCADE ON UPDATE CASCADE)")
                 }
               },
               object : Migration(1, 2) {
-                override fun migrate(database: SupportSQLiteDatabase) {
-                  database.execSQL("DROP TABLE IF EXISTS cores")
-                  database.execSQL("create table cores (_id integer primary key autoincrement, name text not null, server text not null, port integer not null);")
+                override fun migrate(db: SupportSQLiteDatabase) {
+                  db.execSQL("DROP TABLE IF EXISTS cores")
+                  db.execSQL("create table cores (_id integer primary key autoincrement, name text not null, server text not null, port integer not null);")
 
-                  database.execSQL("DROP TABLE IF EXISTS user")
-                  database.execSQL("CREATE TABLE user(userid integer primary key autoincrement, username text not null, password text not null, coreid integer not null unique, foreign key(coreid) references cores(_id) ON DELETE CASCADE ON UPDATE CASCADE)")
+                  db.execSQL("DROP TABLE IF EXISTS user")
+                  db.execSQL("CREATE TABLE user(userid integer primary key autoincrement, username text not null, password text not null, coreid integer not null unique, foreign key(coreid) references cores(_id) ON DELETE CASCADE ON UPDATE CASCADE)")
                 }
               },
               object : Migration(2, 3) {
-                override fun migrate(database: SupportSQLiteDatabase) = Unit
+                override fun migrate(db: SupportSQLiteDatabase) = Unit
               },
               object : Migration(3, 4) {
-                override fun migrate(database: SupportSQLiteDatabase) {
-                  database.execSQL("CREATE TABLE IF NOT EXISTS `Account` (`id` INTEGER NOT NULL, `host` TEXT NOT NULL, `port` INTEGER NOT NULL, `user` TEXT NOT NULL, `pass` TEXT NOT NULL, `name` TEXT NOT NULL, PRIMARY KEY(`id`))")
-                  database.execSQL("INSERT INTO Account (id, host, port, user, pass, name) SELECT _id AS id, server, port, coalesce(username, ''), coalesce(password, ''), name FROM cores LEFT JOIN user ON user.coreid = cores._id")
+                override fun migrate(db: SupportSQLiteDatabase) {
+                  db.execSQL("CREATE TABLE IF NOT EXISTS `Account` (`id` INTEGER NOT NULL, `host` TEXT NOT NULL, `port` INTEGER NOT NULL, `user` TEXT NOT NULL, `pass` TEXT NOT NULL, `name` TEXT NOT NULL, PRIMARY KEY(`id`))")
+                  db.execSQL("INSERT INTO Account (id, host, port, user, pass, name) SELECT _id AS id, server, port, coalesce(username, ''), coalesce(password, ''), name FROM cores LEFT JOIN user ON user.coreid = cores._id")
 
-                  database.execSQL("DROP TABLE IF EXISTS cores")
-                  database.execSQL("DROP TABLE IF EXISTS user")
+                  db.execSQL("DROP TABLE IF EXISTS cores")
+                  db.execSQL("DROP TABLE IF EXISTS user")
                 }
               }
             ).allowMainThreadQueries().build()

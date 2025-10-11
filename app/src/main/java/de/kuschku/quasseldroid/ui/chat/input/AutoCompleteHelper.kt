@@ -20,14 +20,13 @@
 package de.kuschku.quasseldroid.ui.chat.input
 
 import androidx.fragment.app.FragmentActivity
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.Buffer_Type
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
 import de.kuschku.libquassel.quassel.syncables.IrcChannel
 import de.kuschku.libquassel.quassel.syncables.IrcUser
 import de.kuschku.libquassel.quassel.syncables.Network
 import de.kuschku.libquassel.session.ISession
 import de.kuschku.libquassel.util.Optional
-import de.kuschku.libquassel.util.flag.hasFlag
 import de.kuschku.libquassel.util.helper.nullIf
 import de.kuschku.libquassel.util.helper.safeSwitchMap
 import de.kuschku.libquassel.util.helper.value
@@ -170,7 +169,7 @@ class AutoCompleteHelper(
       val infos = bufferSyncer.bufferInfos()
       val aliases = session.aliasManager.aliasList()
       val network = networks[bufferInfo?.networkId] ?: Network.NULL
-      val ircChannel = if (bufferInfo?.type?.hasFlag(Buffer_Type.ChannelBuffer) == true) {
+      val ircChannel = if (bufferInfo?.type?.contains(BufferInfo.Type.Channel) == true) {
         network.ircChannel(bufferInfo.bufferName) ?: IrcChannel.NULL
       } else IrcChannel.NULL
       val users = ircChannel.ircUsers()
@@ -202,7 +201,7 @@ class AutoCompleteHelper(
       fun getBuffers() = infos.filter {
         filterStart(it.bufferName ?: "")
       }.filter {
-        it.type.toInt() == Buffer_Type.ChannelBuffer.toInt()
+        it.type.singleOrNull() == BufferInfo.Type.Channel
       }.mapNotNull { info ->
         networks[info.networkId]?.let { info to it }
       }.map { (info, network) ->
@@ -222,9 +221,10 @@ class AutoCompleteHelper(
       }
 
       fun getUsers(): Set<IrcUser> = when {
-        bufferInfo?.type?.hasFlag(Buffer_Type.ChannelBuffer) == true ->
+        bufferInfo?.type?.contains(BufferInfo.Type.Channel) == true ->
           users
-        bufferInfo?.type?.hasFlag(Buffer_Type.QueryBuffer) == true   ->
+
+        bufferInfo?.type?.contains(BufferInfo.Type.Query) == true ->
           network.ircUser(bufferInfo.bufferName).nullIf { it == IrcUser.NULL }?.let {
             setOf(it)
           } ?: emptySet()

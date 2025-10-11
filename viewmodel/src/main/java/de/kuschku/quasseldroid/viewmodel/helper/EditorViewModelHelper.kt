@@ -19,15 +19,14 @@
 
 package de.kuschku.quasseldroid.viewmodel.helper
 
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.Buffer_Type
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
 import de.kuschku.libquassel.quassel.syncables.AliasManager
 import de.kuschku.libquassel.quassel.syncables.IrcChannel
 import de.kuschku.libquassel.quassel.syncables.IrcUser
 import de.kuschku.libquassel.quassel.syncables.Network
 import de.kuschku.libquassel.session.ISession
 import de.kuschku.libquassel.util.Optional
-import de.kuschku.libquassel.util.flag.hasFlag
 import de.kuschku.libquassel.util.helper.combineLatest
 import de.kuschku.libquassel.util.helper.mapNullable
 import de.kuschku.libquassel.util.helper.nullIf
@@ -71,7 +70,7 @@ open class EditorViewModelHelper @Inject constructor(
           bufferSyncer.liveBufferInfos().safeSwitchMap { infos ->
             session.aliasManager.updates().map(AliasManager::aliasList).safeSwitchMap { aliases ->
               val network = networks[bufferInfo?.networkId] ?: Network.NULL
-              val ircChannel = if (bufferInfo?.type?.hasFlag(Buffer_Type.ChannelBuffer) == true) {
+              val ircChannel = if (bufferInfo?.type?.contains(BufferInfo.Type.Channel) == true) {
                 network.ircChannel(bufferInfo.bufferName) ?: IrcChannel.NULL
               } else IrcChannel.NULL
               ircChannel.liveIrcUsers().safeSwitchMap { users ->
@@ -112,7 +111,7 @@ open class EditorViewModelHelper @Inject constructor(
                 fun getBuffers() = infos.values.filter {
                   filterStart(it.bufferName ?: "")
                 }.filter {
-                  it.type.toInt() == Buffer_Type.ChannelBuffer.toInt()
+                  it.type.singleOrNull() == BufferInfo.Type.Channel
                 }.mapNotNull { info ->
                   networks[info.networkId]?.let { info to it }
                 }.map { (info, network) ->
@@ -134,9 +133,10 @@ open class EditorViewModelHelper @Inject constructor(
                 }
 
                 fun getUsers(): Set<IrcUser> = when {
-                  bufferInfo?.type?.hasFlag(Buffer_Type.ChannelBuffer) == true ->
+                  bufferInfo?.type?.contains(BufferInfo.Type.Channel) == true ->
                     users
-                  bufferInfo?.type?.hasFlag(Buffer_Type.QueryBuffer) == true   ->
+
+                  bufferInfo?.type?.contains(BufferInfo.Type.Query) == true ->
                     network.ircUser(bufferInfo.bufferName).nullIf { it == IrcUser.NULL }?.let {
                       setOf(it)
                     } ?: emptySet()

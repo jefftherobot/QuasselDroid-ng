@@ -24,7 +24,11 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import de.kuschku.libquassel.protocol.*
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.Message
+import de.justjanne.libquassel.protocol.model.MsgId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import org.threeten.bp.Instant
 import java.io.Serializable
 
@@ -39,22 +43,22 @@ import java.io.Serializable
 data class MessageData(
   @PrimaryKey
   @ColumnInfo(name = "messageId")
-  var rawMessageId: MsgId_Type,
+  var rawMessageId: Long,
   var time: Instant,
-  var type: Message_Types,
-  var flag: Message_Flags,
+  var type: Message.Type.Bitset,
+  var flag: Message.Flag.Bitset,
   @ColumnInfo(name = "bufferId")
-  var rawBufferId: BufferId_Type,
+  var rawBufferId: Int,
   @ColumnInfo(name = "currentBufferId")
-  var rawCurrentBufferId: BufferId_Type,
-  var currentBufferType: Buffer_Types,
+  var rawCurrentBufferId: Int,
+  var currentBufferType: BufferInfo.Type.Bitset,
   @ColumnInfo(name = "networkId")
-  var rawNetworkId: NetworkId_Type,
-  var sender: String,
-  var senderPrefixes: String,
-  var realName: String,
-  var avatarUrl: String,
-  var content: String,
+  var rawNetworkId: Int,
+  var sender: String?,
+  var senderPrefixes: String?,
+  var realName: String?,
+  var avatarUrl: String?,
+  var content: String?,
   var ignored: Boolean
 ) : Serializable {
   inline val messageId
@@ -70,17 +74,17 @@ data class MessageData(
     inline fun of(
       messageId: MsgId,
       time: Instant,
-      type: Message_Types,
-      flag: Message_Flags,
+      type: Message.Type.Bitset,
+      flag: Message.Flag.Bitset,
       bufferId: BufferId,
-      currentBufferType: Buffer_Types,
+      currentBufferType: BufferInfo.Type.Bitset,
       networkId: NetworkId,
       currentBufferId: BufferId,
-      sender: String,
-      senderPrefixes: String,
-      realName: String,
-      avatarUrl: String,
-      content: String,
+      sender: String?,
+      senderPrefixes: String?,
+      realName: String?,
+      avatarUrl: String?,
+      content: String?,
       ignored: Boolean
     ) = MessageData(
       messageId.id,

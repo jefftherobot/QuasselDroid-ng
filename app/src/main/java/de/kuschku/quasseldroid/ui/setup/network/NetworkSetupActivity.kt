@@ -19,13 +19,12 @@
 
 package de.kuschku.quasseldroid.ui.setup.network
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.protocol.IdentityId
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.IdentityId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.quassel.syncables.interfaces.INetwork
 import de.kuschku.libquassel.util.helper.value
 import de.kuschku.quasseldroid.ui.setup.ServiceBoundSetupActivity
@@ -55,8 +54,10 @@ class NetworkSetupActivity : ServiceBoundSetupActivity() {
           rpcHandler.apply {
             when {
               networkId.isValidId()            -> {
-                val buffer = bufferSyncer.find(networkId = networkId,
-                                               type = Buffer_Type.of(Buffer_Type.StatusBuffer))
+                val buffer = bufferSyncer.find(
+                  networkId = networkId,
+                  type = BufferInfo.Type.Bitset(BufferInfo.Type.Status)
+                )
                 if (buffer != null) {
                   for (it in data.getStringArray("channels").orEmpty()) {
                     sendInput(buffer, "/join $it")
@@ -83,7 +84,7 @@ class NetworkSetupActivity : ServiceBoundSetupActivity() {
       }
     }
 
-    setResult(Activity.RESULT_OK)
+    setResult(RESULT_OK)
     finish()
   }
 

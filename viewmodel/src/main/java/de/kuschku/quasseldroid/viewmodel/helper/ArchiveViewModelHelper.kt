@@ -19,7 +19,7 @@
 
 package de.kuschku.quasseldroid.viewmodel.helper
 
-import de.kuschku.libquassel.protocol.BufferId
+import de.justjanne.libquassel.protocol.model.BufferId
 import de.kuschku.libquassel.quassel.syncables.BufferViewConfig
 import de.kuschku.libquassel.util.Optional
 import de.kuschku.libquassel.util.helper.flatMapSwitchMap

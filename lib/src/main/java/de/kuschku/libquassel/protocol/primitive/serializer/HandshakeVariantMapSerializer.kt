@@ -19,16 +19,16 @@
 
 package de.kuschku.libquassel.protocol.primitive.serializer
 
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.protocol.QVariant
 import de.kuschku.libquassel.protocol.QVariantMap
 import de.kuschku.libquassel.protocol.QtType
 import de.kuschku.libquassel.protocol.value
-import de.kuschku.libquassel.quassel.QuasselFeatures
 import de.kuschku.libquassel.util.nio.ChainedByteBuffer
 import java.nio.ByteBuffer
 
 object HandshakeVariantMapSerializer : Serializer<QVariantMap> {
-  override fun serialize(buffer: ChainedByteBuffer, data: QVariantMap, features: QuasselFeatures) {
+  override fun serialize(buffer: ChainedByteBuffer, data: QVariantMap, features: SerializationContext) {
     IntSerializer.serialize(buffer, data.size * 2, features)
     data.entries.forEach { (key, value) ->
       VariantSerializer.serialize(buffer, QVariant.of(key, QtType.QString), features)
@@ -36,7 +36,7 @@ object HandshakeVariantMapSerializer : Serializer<QVariantMap> {
     }
   }
 
-  override fun deserialize(buffer: ByteBuffer, features: QuasselFeatures): QVariantMap {
+  override fun deserialize(buffer: ByteBuffer, features: SerializationContext): QVariantMap {
     val range = 0 until IntSerializer.deserialize(buffer, features) / 2
     val pairs = range.map {
       val keyRaw: ByteBuffer? = VariantSerializer.deserialize(buffer, features).value()

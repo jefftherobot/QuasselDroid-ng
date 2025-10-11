@@ -19,6 +19,6 @@
 
 package de.kuschku.libquassel.quassel
 
-import de.kuschku.libquassel.protocol.Protocol_Features
+import de.justjanne.libquassel.protocol.model.QuasselProtocolFeature
 
-data class ProtocolInfo(val flags: Protocol_Features, val data: UShort, val version: UByte)
+data class ProtocolInfo(val flags: QuasselProtocolFeature.Bitset, val data: UShort, val version: UByte)

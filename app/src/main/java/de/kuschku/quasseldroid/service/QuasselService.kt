@@ -28,16 +28,15 @@ import android.os.Build
 import android.text.SpannableString
 import androidx.core.app.RemoteInput
 import com.github.pwittchen.reactivenetwork.library.rx2.ReactiveNetwork
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.MsgId
+import de.justjanne.libquassel.protocol.model.QuasselFeature
+import de.justjanne.libquassel.protocol.model.QuasselProtocol
+import de.justjanne.libquassel.protocol.model.QuasselProtocolFeature
 import de.kuschku.libquassel.connection.ConnectionState
 import de.kuschku.libquassel.connection.SocketAddress
-import de.kuschku.libquassel.protocol.BufferId
 import de.kuschku.libquassel.protocol.ClientData
-import de.kuschku.libquassel.protocol.MsgId
-import de.kuschku.libquassel.protocol.Protocol
-import de.kuschku.libquassel.protocol.Protocol_Feature
-import de.kuschku.libquassel.protocol.Protocol_Features
-import de.kuschku.libquassel.quassel.BufferInfo
-import de.kuschku.libquassel.quassel.QuasselFeatures
 import de.kuschku.libquassel.quassel.syncables.interfaces.IAliasManager
 import de.kuschku.libquassel.session.ISession
 import de.kuschku.libquassel.session.Session
@@ -188,12 +187,7 @@ class QuasselService : DaggerLifecycleService(),
       }
     } else {
       this.notificationHandle = null
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-        stopForeground(STOP_FOREGROUND_REMOVE)
-      } else {
-        @Suppress("DEPRECATION")
-        stopForeground(true)
-      }
+      stopForeground(STOP_FOREGROUND_REMOVE)
     }
   }
 
@@ -422,12 +416,12 @@ class QuasselService : DaggerLifecycleService(),
     clientData = ClientData(
       identifier = "${resources.getString(R.string.app_name)} ${BuildConfig.FANCY_VERSION_NAME}",
       buildDate = Instant.ofEpochSecond(BuildConfig.GIT_COMMIT_DATE),
-      clientFeatures = QuasselFeatures.all(),
-      protocolFeatures = Protocol_Features.of(
-        Protocol_Feature.Compression,
-        Protocol_Feature.TLS
+      clientFeatures = QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+      protocolFeatures = QuasselProtocolFeature.Bitset(
+        QuasselProtocolFeature.Compression,
+        QuasselProtocolFeature.TLS,
       ),
-      supportedProtocols = listOf(Protocol.Datastream)
+      supportedProtocols = listOf(QuasselProtocol.Datastream)
     )
 
     sessionManager.connectionProgress.toLiveData().observe(this) {

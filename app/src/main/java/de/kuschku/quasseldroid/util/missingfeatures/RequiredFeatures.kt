@@ -19,56 +19,71 @@
 
 package de.kuschku.quasseldroid.util.missingfeatures
 
-import de.kuschku.libquassel.quassel.ExtendedFeature
+import de.justjanne.libquassel.protocol.model.QuasselFeature
 import de.kuschku.quasseldroid.R
 
 object RequiredFeatures {
   val features = listOf(
-    MissingFeature(ExtendedFeature.BufferActivitySync,
+    MissingFeature(
+      QuasselFeature.Legacy.BufferActivitySync,
                    QuasselVersion.VERSION_0_13,
                    R.string.label_feature_bufferactivitysync),
-    MissingFeature(ExtendedFeature.CoreSideHighlights,
+    MissingFeature(
+      QuasselFeature.Legacy.CoreSideHighlights,
                    QuasselVersion.VERSION_0_13,
                    R.string.label_feature_coresidehighlights),
-    MissingFeature(ExtendedFeature.BacklogFilterType,
+    MissingFeature(
+      QuasselFeature.Extended.BacklogFilterType,
                    QuasselVersion.VERSION_0_13,
                    R.string.label_feature_backlogfiltertype),
 
-    MissingFeature(ExtendedFeature.RichMessages,
+    MissingFeature(
+      QuasselFeature.Extended.RichMessages,
                    QuasselVersion.VERSION_0_13,
                    R.string.label_feature_richmessages),
-    MissingFeature(ExtendedFeature.SenderPrefixes,
+    MissingFeature(
+      QuasselFeature.Legacy.SenderPrefixes,
                    QuasselVersion.VERSION_0_13,
                    R.string.label_feature_senderprefixes),
-    MissingFeature(ExtendedFeature.RemoteDisconnect,
+    MissingFeature(
+      QuasselFeature.Legacy.RemoteDisconnect,
                    QuasselVersion.VERSION_0_13,
                    R.string.label_feature_remotedisconnect),
-    MissingFeature(ExtendedFeature.SynchronizedMarkerLine,
+    MissingFeature(
+      QuasselFeature.Legacy.SynchronizedMarkerLine,
                    QuasselVersion.VERSION_0_13,
                    R.string.label_feature_synchronizedmarkerline),
 
-    MissingFeature(ExtendedFeature.AwayFormatTimestamp,
+    MissingFeature(
+      QuasselFeature.Legacy.AwayFormatTimestamp,
                    QuasselVersion.VERSION_0_13,
                    R.string.label_feature_awayformattimestamp),
-    MissingFeature(ExtendedFeature.PasswordChange,
+    MissingFeature(
+      QuasselFeature.Legacy.PasswordChange,
                    QuasselVersion.VERSION_0_13,
                    R.string.label_feature_passwordchange),
-    MissingFeature(ExtendedFeature.CapNegotiation,
+    MissingFeature(
+      QuasselFeature.Legacy.CapNegotiation,
                    QuasselVersion.VERSION_0_13,
                    R.string.label_feature_capnegotiation),
-    MissingFeature(ExtendedFeature.CustomRateLimits,
+    MissingFeature(
+      QuasselFeature.Legacy.CustomRateLimits,
                    QuasselVersion.VERSION_0_13,
                    R.string.label_feature_customratelimits),
-    MissingFeature(ExtendedFeature.HideInactiveNetworks,
+    MissingFeature(
+      QuasselFeature.Legacy.HideInactiveNetworks,
                    QuasselVersion.VERSION_0_13,
                    R.string.label_feature_hideinactivenetworks),
-    MissingFeature(ExtendedFeature.SaslAuthentication,
+    MissingFeature(
+      QuasselFeature.Legacy.SaslAuthentication,
                    QuasselVersion.VERSION_0_13,
                    R.string.label_feature_saslauthentication),
-    MissingFeature(ExtendedFeature.SaslExternal,
+    MissingFeature(
+      QuasselFeature.Legacy.SaslExternal,
                    QuasselVersion.VERSION_0_13,
                    R.string.label_feature_saslexternal),
-    MissingFeature(ExtendedFeature.VerifyServerSSL,
+    MissingFeature(
+      QuasselFeature.Legacy.VerifyServerSSL,
                    QuasselVersion.VERSION_0_13,
                    R.string.label_feature_verifyserverssl)
   )

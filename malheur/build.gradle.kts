@@ -21,6 +21,12 @@ plugins {
   id("justjanne.android.library")
 }
 
+kotlin {
+  compilerOptions {
+    freeCompilerArgs.add("-Xnested-type-aliases")
+  }
+}
+
 android {
   namespace = "de.kuschku.malheur"
 }

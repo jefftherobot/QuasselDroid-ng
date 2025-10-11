@@ -20,8 +20,8 @@
 package de.kuschku.quasseldroid.viewmodel
 
 import android.os.Bundle
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.util.helper.safeValue
 import io.reactivex.subjects.BehaviorSubject
 
@@ -30,7 +30,7 @@ open class ArchiveViewModel : QuasselViewModel() {
   val visibleExpandedNetworks = BehaviorSubject.createDefault(emptyMap<NetworkId, Boolean>())
   val temporarilyExpandedNetworks = BehaviorSubject.createDefault(emptyMap<NetworkId, Boolean>())
   val permanentlyExpandedNetworks = BehaviorSubject.createDefault(emptyMap<NetworkId, Boolean>())
-  val selectedBufferId = BehaviorSubject.createDefault(BufferId.MAX_VALUE)
+  val selectedBufferId = BehaviorSubject.createDefault(BufferId(Int.MAX_VALUE))
 
   fun onSaveInstanceState(outState: Bundle) {
     outState.putInt(

@@ -19,13 +19,16 @@
 
 package de.kuschku.libquassel.protocol.message
 
-import de.kuschku.libquassel.protocol.*
-import de.kuschku.libquassel.util.flag.Flags
+import de.kuschku.libquassel.protocol.All_
+import de.kuschku.libquassel.protocol.QVariant
+import de.kuschku.libquassel.protocol.QVariantMap
+import de.kuschku.libquassel.protocol.QtType
+import de.kuschku.libquassel.protocol.value
 
 object ClientInitAckSerializer : HandshakeMessageSerializer<HandshakeMessage.ClientInitAck> {
   override fun serialize(data: HandshakeMessage.ClientInitAck) = mapOf(
     "MsgType" to QVariant.of<All_>("ClientInitAck", QtType.QString),
-    "CoreFeatures" to QVariant.of<All_>(data.coreFeatures?.toUInt(), QtType.UInt),
+    "CoreFeatures" to QVariant.of<All_>(data.coreFeatures, QtType.UInt),
     "StorageBackends" to QVariant.of<All_>(data.backendInfo, QtType.QVariantList),
     "Authenticator" to QVariant.of<All_>(data.authenticatorInfo, QtType.QVariantList),
     "Configured" to QVariant.of<All_>(data.coreConfigured, QtType.Bool),
@@ -33,7 +36,7 @@ object ClientInitAckSerializer : HandshakeMessageSerializer<HandshakeMessage.Cli
   )
 
   override fun deserialize(data: QVariantMap) = HandshakeMessage.ClientInitAck(
-    coreFeatures = Flags.of(data["CoreFeatures"].value(0u)),
+    coreFeatures = data["CoreFeatures"].value(0u),
     backendInfo = data["StorageBackends"].value(),
     authenticatorInfo = data["Authenticators"].value(),
     coreConfigured = data["Configured"].value(),

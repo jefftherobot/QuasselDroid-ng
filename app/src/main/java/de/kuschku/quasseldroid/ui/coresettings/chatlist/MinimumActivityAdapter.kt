@@ -23,7 +23,8 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.appcompat.widget.ThemedSpinnerAdapter
 import androidx.recyclerview.widget.RecyclerView
-import de.kuschku.libquassel.protocol.Buffer_Activities
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.value
 import de.kuschku.quasseldroid.databinding.WidgetSpinnerItemMaterialBinding
 import de.kuschku.quasseldroid.util.ui.ContextThemeWrapper
 import de.kuschku.quasseldroid.util.ui.RecyclerSpinnerAdapter
@@ -52,15 +53,15 @@ class MinimumActivityAdapter(val data: List<MinimumActivityItem>) :
 
   override fun getItem(position: Int) = data[position]
 
-  override fun getItemId(position: Int) = getItem(position).activity.toInt().toLong()
+  override fun getItemId(position: Int) = getItem(position).activity.value.toLong()
 
   override fun hasStableIds() = true
 
   override fun getCount() = data.size
 
-  fun indexOf(activity: Buffer_Activities): Int? {
+  fun indexOf(activity: BufferInfo.Activity.Bitset): Int? {
     for ((key, item) in data.withIndex()) {
-      if (item.activity.toInt() == activity.toInt()) {
+      if (item.activity.value == activity.value) {
         return key
       }
     }

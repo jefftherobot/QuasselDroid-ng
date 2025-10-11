@@ -19,7 +19,7 @@
 
 package de.kuschku.libquassel.protocol.primitive.serializer
 
-import de.kuschku.libquassel.quassel.QuasselFeatures
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.util.nio.ChainedByteBuffer
 import java.nio.ByteBuffer
 import java.nio.CharBuffer
@@ -31,7 +31,7 @@ object CharSerializer : Serializer<Char> {
   private val charBufferOut = CharBuffer.allocate(1)
   private val encoder = Charsets.UTF_16BE.newEncoder()
   private val decoder = Charsets.UTF_16BE.newDecoder()
-  override fun serialize(buffer: ChainedByteBuffer, data: Char, features: QuasselFeatures) {
+  override fun serialize(buffer: ChainedByteBuffer, data: Char, features: SerializationContext) {
     charBufferIn.clear()
     charBufferIn.put(data)
     charBufferIn.flip()
@@ -45,7 +45,7 @@ object CharSerializer : Serializer<Char> {
     }
   }
 
-  override fun deserialize(buffer: ByteBuffer, features: QuasselFeatures): Char {
+  override fun deserialize(buffer: ByteBuffer, features: SerializationContext): Char {
     byteBufferOut.clear()
     byteBufferOut.putShort(buffer.short)
     byteBufferOut.flip()

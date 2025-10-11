@@ -23,8 +23,7 @@ import android.content.Context
 import android.view.ActionMode
 import android.view.MenuItem
 import com.afollestad.materialdialogs.MaterialDialog
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.quassel.BufferInfo
+import de.justjanne.libquassel.protocol.model.BufferInfo
 import de.kuschku.libquassel.quassel.syncables.BufferSyncer
 import de.kuschku.libquassel.quassel.syncables.BufferViewConfig
 import de.kuschku.libquassel.quassel.syncables.Network
@@ -66,8 +65,8 @@ object BufferContextPresenter {
           )
         }
 
-        val availableActions = when (buffer.info?.type?.enabledValues()?.firstOrNull()) {
-          Buffer_Type.StatusBuffer -> {
+        val availableActions = when (buffer.info?.type?.firstOrNull()) {
+          BufferInfo.Type.Status -> {
             when (buffer.connectionState) {
               INetwork.ConnectionState.Disconnected -> setOf(
                 R.id.action_configure, R.id.action_connect
@@ -80,14 +79,16 @@ object BufferContextPresenter {
               )
             }
           }
-          Buffer_Type.ChannelBuffer -> {
+
+          BufferInfo.Type.Channel -> {
             if (buffer.joined) {
               setOf(R.id.action_part)
             } else {
               setOf(R.id.action_join, R.id.action_delete)
             } + visibilityActions
           }
-          Buffer_Type.QueryBuffer -> {
+
+          BufferInfo.Type.Query -> {
             setOf(R.id.action_delete, R.id.action_rename) + visibilityActions
           }
           else -> visibilityActions

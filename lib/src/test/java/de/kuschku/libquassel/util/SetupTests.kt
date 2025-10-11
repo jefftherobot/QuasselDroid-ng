@@ -19,11 +19,10 @@
 
 package de.kuschku.libquassel.util
 
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.protocol.IdentityId
-import de.kuschku.libquassel.protocol.NetworkId
-import de.kuschku.libquassel.quassel.BufferInfo
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.IdentityId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.quassel.syncables.AliasManager
 import de.kuschku.libquassel.quassel.syncables.interfaces.INetwork
 
@@ -157,7 +156,7 @@ fun setupTestSession() = TestSession().provideTestData {
         bufferId = BufferId(1),
         networkId = NetworkId(1),
         bufferName = "FreeNode",
-        type = Buffer_Type.of(Buffer_Type.StatusBuffer)
+        type = BufferInfo.Type.Bitset(BufferInfo.Type.Status)
       )
     ),
     TestSession.BufferTestData(
@@ -165,7 +164,7 @@ fun setupTestSession() = TestSession().provideTestData {
         bufferId = BufferId(2),
         networkId = NetworkId(1),
         bufferName = "#quassel-test",
-        type = Buffer_Type.of(Buffer_Type.ChannelBuffer)
+        type = BufferInfo.Type.Bitset(BufferInfo.Type.Channel)
       )
     ),
     TestSession.BufferTestData(
@@ -173,7 +172,7 @@ fun setupTestSession() = TestSession().provideTestData {
         bufferId = BufferId(3),
         networkId = NetworkId(1),
         bufferName = "digitalcircuit",
-        type = Buffer_Type.of(Buffer_Type.QueryBuffer)
+        type = BufferInfo.Type.Bitset(BufferInfo.Type.Query)
       )
     ),
     TestSession.BufferTestData(
@@ -181,7 +180,7 @@ fun setupTestSession() = TestSession().provideTestData {
         bufferId = BufferId(4),
         networkId = NetworkId(1),
         bufferName = "ChanServ",
-        type = Buffer_Type.of(Buffer_Type.QueryBuffer)
+        type = BufferInfo.Type.Bitset(BufferInfo.Type.Query)
       )
     )
   )

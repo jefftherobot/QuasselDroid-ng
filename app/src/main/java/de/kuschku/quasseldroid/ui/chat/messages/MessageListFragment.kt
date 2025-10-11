@@ -42,16 +42,13 @@ import com.bumptech.glide.ListPreloader
 import com.bumptech.glide.integration.recyclerview.RecyclerViewPreloader
 import com.bumptech.glide.util.FixedPreloadSizeProvider
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.MsgId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.connection.ConnectionState
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.protocol.Message_Type
-import de.kuschku.libquassel.protocol.MsgId
-import de.kuschku.libquassel.protocol.NetworkId
-import de.kuschku.libquassel.quassel.BufferInfo
 import de.kuschku.libquassel.quassel.syncables.BufferSyncer
 import de.kuschku.libquassel.session.SessionManager
-import de.kuschku.libquassel.util.flag.hasFlag
 import de.kuschku.libquassel.util.helper.combineLatest
 import de.kuschku.libquassel.util.helper.invoke
 import de.kuschku.libquassel.util.helper.mapSwitchMap
@@ -159,9 +156,9 @@ class MessageListFragment : ServiceBoundFragment() {
                 openBuffer = false,
                 networkId = networkId,
                 bufferId = bufferSyncer.find(
-                  bufferName = HostmaskHelper.nick(msg.original.sender),
+                  bufferName = HostmaskHelper.nick(msg.original.sender ?: ""),
                   networkId = networkId,
-                  type = Buffer_Type.of(Buffer_Type.QueryBuffer)
+                  type = BufferInfo.Type.Bitset(BufferInfo.Type.Query)
                 )?.let(BufferInfo::bufferId),
                 hostmask = msg.original.sender,
                 realname = msg.original.realName
@@ -303,7 +300,7 @@ class MessageListFragment : ServiceBoundFragment() {
     }
     if (autoCompleteSettings.senderDoubleClick)
       adapter.setOnDoubleClickListener { msg ->
-        autocompleteTextListener.autocompleteText(HostmaskHelper.nick(msg.sender), ": ")
+        autocompleteTextListener.autocompleteText(HostmaskHelper.nick(msg.sender ?: ""), ": ")
       }
     adapter.setOnSenderIconClickListener { msg ->
       modelHelper.connectedSession.value?.orNull()?.bufferSyncer?.let { bufferSyncer ->
@@ -313,9 +310,9 @@ class MessageListFragment : ServiceBoundFragment() {
             openBuffer = false,
             networkId = networkId,
             bufferId = bufferSyncer.find(
-              bufferName = HostmaskHelper.nick(msg.sender),
+              bufferName = HostmaskHelper.nick(msg.sender ?: ""),
               networkId = networkId,
-              type = Buffer_Type.of(Buffer_Type.QueryBuffer)
+              type = BufferInfo.Type.Bitset(BufferInfo.Type.Query)
             )?.let(BufferInfo::bufferId),
             hostmask = msg.sender,
             realname = msg.realName
@@ -381,9 +378,9 @@ class MessageListFragment : ServiceBoundFragment() {
           isExpanded = expanded.contains(it.messageId),
           isMarkerLine = markerLine == it.messageId,
           // Do not run the emoji regex if not necessary, this saves quite a bit of performance
-          isEmoji = it.type.hasFlag(Message_Type.Plain) &&
-                    it.content.isNotBlank() &&
-                    messageSettings.largerEmoji && Patterns.EMOJI.matches(it.content)
+          isEmoji = it.type.contains(de.justjanne.libquassel.protocol.model.Message.Type.Plain) &&
+            !it.content.isNullOrBlank() &&
+            messageSettings.largerEmoji && Patterns.EMOJI.matches(it.content ?: "")
         )
       }
     }
@@ -397,7 +394,7 @@ class MessageListFragment : ServiceBoundFragment() {
         val network = bufferSyncer.orNull()?.bufferInfo(buffer)?.networkId ?: NetworkId(0)
         val serverBuffer = bufferSyncer.orNull()?.find(
           networkId = network,
-          type = Buffer_Type.of(Buffer_Type.StatusBuffer)
+          type = BufferInfo.Type.Bitset(BufferInfo.Type.Status)
         )?.bufferId ?: BufferId(0)
 
         accountDatabase.accounts().listen(accountId).safeSwitchMap {
@@ -432,7 +429,7 @@ class MessageListFragment : ServiceBoundFragment() {
     }
 
     modelHelper.chat.bufferId.toLiveData().observe(viewLifecycleOwner) { bufferId ->
-      swipeRefreshLayout.isEnabled = (bufferId != null || bufferId?.isValidId() == true)
+      swipeRefreshLayout.isEnabled = bufferId != null
     }
 
     combineLatest(modelHelper.bufferSyncer,
@@ -445,7 +442,7 @@ class MessageListFragment : ServiceBoundFragment() {
                 ?: NetworkId(0)
               val currentServerBuffer = bufferSyncer.orNull()?.find(
                 networkId = currentNetwork,
-                type = Buffer_Type.of(Buffer_Type.StatusBuffer)
+                type = BufferInfo.Type.Bitset(BufferInfo.Type.Status)
               )?.bufferId ?: BufferId(0)
 
               val filtered = database.filtered().get(
@@ -465,7 +462,7 @@ class MessageListFragment : ServiceBoundFragment() {
                 redirectionSettings.errors
               )
               if (!hasVisibleMessages) {
-                if (bufferId.isValidId() && bufferId != BufferId.MAX_VALUE) {
+                if (bufferId.isValidId() && bufferId != BufferId(Int.MAX_VALUE)) {
                   loadMore(initial = true)
                 }
               }
@@ -559,7 +556,7 @@ class MessageListFragment : ServiceBoundFragment() {
           ?: NetworkId(0)
         val serverBuffer = modelHelper.bufferSyncer.value?.orNull()?.find(
           networkId = network,
-          type = Buffer_Type.of(Buffer_Type.StatusBuffer)
+          type = BufferInfo.Type.Bitset(BufferInfo.Type.Status)
         )?.bufferId ?: BufferId(0)
         if (buffer != lastBuffer) {
           adapter.clearCache()
@@ -619,7 +616,7 @@ class MessageListFragment : ServiceBoundFragment() {
                                                                    redirectionSettings.serverNotices,
                                                                    redirectionSettings.errors)
     if (!hasVisibleMessages) {
-      if (current.isValidId() && current != BufferId.MAX_VALUE) {
+      if (current.isValidId() && current != BufferId(Int.MAX_VALUE)) {
         loadMore(initial = true)
       }
     }
@@ -641,7 +638,7 @@ class MessageListFragment : ServiceBoundFragment() {
     // This can be called *after* we’re already detached from the activity
     activity?.runOnUiThread {
       modelHelper.chat.bufferId { bufferId ->
-        if (bufferId.isValidId() && bufferId != BufferId.MAX_VALUE) {
+        if (bufferId.isValidId() && bufferId != BufferId(Int.MAX_VALUE)) {
           if (initial) swipeRefreshLayout.isRefreshing = true
           runInBackground {
             backlogRequester.loadMore(

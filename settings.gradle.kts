@@ -17,12 +17,17 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 rootProject.name = "Quasseldroid"
-rootProject.buildFileName = "build.gradle.kts"
 
 pluginManagement {
   includeBuild("gradle/convention")
   repositories {
-    google()
+    google {
+      mavenContent {
+        includeGroupAndSubgroups("androidx")
+        includeGroupAndSubgroups("com.android")
+        includeGroupAndSubgroups("com.google")
+      }
+    }
     mavenCentral()
     gradlePluginPortal()
   }
@@ -31,7 +36,14 @@ pluginManagement {
 dependencyResolutionManagement {
   repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
   repositories {
-    google()
+    google {
+      mavenContent {
+        includeGroupAndSubgroups("androidx")
+        includeGroupAndSubgroups("com.android")
+        includeGroupAndSubgroups("com.google")
+        maven("https://git.kuschku.de/api/v4/projects/82/packages/maven")
+      }
+    }
     mavenCentral()
   }
 }

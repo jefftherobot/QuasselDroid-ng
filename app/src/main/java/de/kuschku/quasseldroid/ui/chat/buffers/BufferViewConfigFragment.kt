@@ -41,9 +41,9 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.leinardi.android.speeddial.SpeedDialActionItem
 import com.leinardi.android.speeddial.SpeedDialView
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.NetworkId
-import de.kuschku.libquassel.quassel.ExtendedFeature
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.NetworkId
+import de.justjanne.libquassel.protocol.model.QuasselFeature
 import de.kuschku.libquassel.quassel.syncables.BufferViewConfig
 import de.kuschku.libquassel.util.helper.combineLatest
 import de.kuschku.libquassel.util.helper.mapMap
@@ -243,10 +243,7 @@ class BufferViewConfigFragment : ServiceBoundFragment() {
 
     modelHelper.negotiatedFeatures.toLiveData().observe(viewLifecycleOwner) { (connected, features) ->
       featureContextBufferActivitySync.setMode(
-        if (!connected || features.hasFeature(
-            ExtendedFeature.BufferActivitySync
-          )
-        ) WarningBarView.MODE_NONE
+        if (!connected || QuasselFeature.Legacy.BufferActivitySync in features) WarningBarView.MODE_NONE
         else WarningBarView.MODE_ICON
       )
     }
@@ -432,9 +429,9 @@ class BufferViewConfigFragment : ServiceBoundFragment() {
   }
 
   private fun toggleSelection(buffer: BufferId): Boolean {
-    val next = if (modelHelper.chat.selectedBufferId.safeValue == buffer) BufferId.MAX_VALUE else buffer
+    val next = if (modelHelper.chat.selectedBufferId.safeValue == buffer) BufferId(Int.MAX_VALUE) else buffer
     modelHelper.chat.selectedBufferId.onNext(next)
-    return next != BufferId.MAX_VALUE
+    return next != BufferId(Int.MAX_VALUE)
   }
 
   private fun clickListener(bufferId: BufferId) {

@@ -19,9 +19,7 @@
 
 package de.kuschku.quasseldroid.ui.chat.messages
 
-import de.kuschku.libquassel.protocol.Message_Flag
-import de.kuschku.libquassel.protocol.MsgId
-import de.kuschku.libquassel.util.flag.hasFlag
+import de.justjanne.libquassel.protocol.model.MsgId
 import de.kuschku.quasseldroid.persistence.models.MessageData
 
 data class DisplayMessage(
@@ -46,7 +44,7 @@ data class DisplayMessage(
 
   val tag = Tag(
     content.messageId,
-    content.flag.hasFlag(Message_Flag.Self),
+    content.flag.contains(de.justjanne.libquassel.protocol.model.Message.Flag.Self),
     hasDayChange,
     isFollowUp,
     isSelected,

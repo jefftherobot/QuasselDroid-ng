@@ -19,19 +19,21 @@
 
 package de.kuschku.libquassel.protocol.primitive.serializer
 
-import de.kuschku.libquassel.quassel.QuasselFeatures
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.quassel.syncables.interfaces.IDccConfig
 import de.kuschku.libquassel.util.nio.ChainedByteBuffer
 import java.nio.ByteBuffer
 
 object DccConfig_PortSelectionModeSerializer : Serializer<IDccConfig.PortSelectionMode> {
   override fun serialize(buffer: ChainedByteBuffer, data: IDccConfig.PortSelectionMode,
-                         features: QuasselFeatures) {
+                         features: SerializationContext
+  ) {
     UByteSerializer.serialize(buffer, data.value, features)
   }
 
   override fun deserialize(buffer: ByteBuffer,
-                           features: QuasselFeatures): IDccConfig.PortSelectionMode {
+                           features: SerializationContext
+  ): IDccConfig.PortSelectionMode {
     return IDccConfig.PortSelectionMode.of(UByteSerializer.deserialize(buffer, features))
   }
 }

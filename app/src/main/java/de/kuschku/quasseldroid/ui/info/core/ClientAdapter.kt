@@ -26,7 +26,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import de.kuschku.libquassel.quassel.ExtendedFeature
+import de.justjanne.libquassel.protocol.model.QuasselFeature
 import de.kuschku.libquassel.quassel.syncables.CoreInfo
 import de.kuschku.quasseldroid.R
 import de.kuschku.quasseldroid.databinding.WidgetClientBinding
@@ -126,7 +126,7 @@ class ClientAdapter : ListAdapter<CoreInfo.ConnectedClientData, ClientAdapter.Cl
       binding.location.visibleIf(data.location.isNotBlank())
 
       binding.secureIcon.setImageDrawable(if (data.secure) secure else insecure)
-      binding.disconnect.visibleIf(data.features.hasFeature(ExtendedFeature.RemoteDisconnect))
+      binding.disconnect.visibleIf(QuasselFeature.Legacy.RemoteDisconnect in data.features)
     }
   }
 }

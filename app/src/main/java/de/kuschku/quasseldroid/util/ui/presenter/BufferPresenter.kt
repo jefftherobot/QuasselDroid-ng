@@ -19,8 +19,6 @@
 
 package de.kuschku.quasseldroid.util.ui.presenter
 
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.util.flag.hasFlag
 import de.kuschku.quasseldroid.settings.AppearanceSettings
 import de.kuschku.quasseldroid.settings.MessageSettings
 import de.kuschku.quasseldroid.util.ColorContext
@@ -44,9 +42,10 @@ class BufferPresenter @Inject constructor(
   fun render(props: BufferProps): BufferProps {
     return props.copy(
       name = when {
-        props.info.type.hasFlag(Buffer_Type.QueryBuffer)  ->
+        props.info.type.contains(de.justjanne.libquassel.protocol.model.BufferInfo.Type.Query) ->
           ircFormatDeserializer.formatString(props.info.bufferName, messageSettings.colorizeMirc, linkClickListener)
-        props.info.type.hasFlag(Buffer_Type.StatusBuffer) ->
+
+        props.info.type.contains(de.justjanne.libquassel.protocol.model.BufferInfo.Type.Status) ->
           props.network.networkName
         else                                              ->
           props.info.bufferName ?: ""
@@ -56,7 +55,7 @@ class BufferPresenter @Inject constructor(
         messageSettings.colorizeMirc,
         linkClickListener
       ),
-      fallbackDrawable = if (props.info.type.hasFlag(Buffer_Type.QueryBuffer)) {
+      fallbackDrawable = if (props.info.type.contains(de.justjanne.libquassel.protocol.model.BufferInfo.Type.Query)) {
         props.ircUser?.let {
           val nickName = it.nick()
           val useSelfColor = when (messageSettings.colorizeNicknames) {

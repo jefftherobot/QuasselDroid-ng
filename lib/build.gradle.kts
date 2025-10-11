@@ -21,7 +21,16 @@ plugins {
   id("justjanne.kotlin")
 }
 
+kotlin {
+  compilerOptions {
+    freeCompilerArgs.add("-Xnested-type-aliases")
+  }
+}
+
 dependencies {
+  implementation(libs.libquassel.protocol) {
+    exclude(group = "org.threeten", module = "threetenbp")
+  }
   implementation(libs.androidx.annotation)
 
   implementation(libs.threetenbp)

@@ -21,6 +21,12 @@ plugins {
   id("justjanne.android.library")
 }
 
+kotlin {
+  compilerOptions {
+    freeCompilerArgs.add("-Xnested-type-aliases")
+  }
+}
+
 android {
   namespace = "de.kuschku.quasseldroid.viewmodel"
 }
@@ -30,6 +36,10 @@ dependencies {
   implementation(libs.androidx.lifecycle.viewmodel)
   implementation(libs.androidx.lifecycle.livedata)
   implementation(libs.androidx.lifecycle.reactivestreams)
+
+  implementation(libs.libquassel.protocol) {
+    exclude(group = "org.threeten", module = "threetenbp")
+  }
 
   // Utility
   implementation(libs.rxjava.android)

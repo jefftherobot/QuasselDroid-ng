@@ -26,7 +26,9 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import de.kuschku.libquassel.protocol.*
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.MsgId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.quasseldroid.persistence.models.MessageData
 import io.reactivex.Flowable
 
@@ -36,41 +38,45 @@ interface MessageDao {
   fun all(): List<MessageData>
 
   @Query("SELECT DISTINCT bufferId FROM message")
-  fun _buffers(): List<BufferId_Type>
+  fun _buffers(): List<Int>
 
   @Query("SELECT * FROM message WHERE messageId = :messageId")
-  fun find(messageId: MsgId_Type): MessageData?
+  fun find(messageId: Long): MessageData?
 
   @Query("SELECT * FROM message WHERE bufferId = :bufferId ORDER BY messageId ASC")
-  fun _findByBufferId(bufferId: BufferId_Type): List<MessageData>
+  fun _findByBufferId(bufferId: Int): List<MessageData>
 
   @Query("SELECT * FROM message WHERE (bufferId = :bufferId AND type & ~ :type > 0 AND ignored = 0) OR (networkId = :networkId AND type & 2 > 0 AND ignored = 0 AND currentBufferId = :bufferId AND currentBufferType = 4 AND :showUserNotices != 0) OR (bufferId = :serverBufferId AND type & 2 > 0 AND ignored = 0 AND currentBufferId = :bufferId AND currentBufferType = 1 AND :showServerNotices != 0) OR (bufferId = :serverBufferId AND type & 4096 > 0 AND ignored = 0 AND currentBufferId = :bufferId AND :showErrors != 0) ORDER BY messageId DESC")
-  fun _findByBufferIdPaged(networkId: NetworkId_Type, serverBufferId: BufferId_Type,
-                           bufferId: BufferId_Type, type: Int,
+  fun _findByBufferIdPaged(
+    networkId: Int, serverBufferId: Int,
+    bufferId: Int, type: Int,
                            showUserNotices: Boolean, showServerNotices: Boolean,
                            showErrors: Boolean): DataSource.Factory<Int, MessageData>
 
   @Query("SELECT * FROM message WHERE bufferId = :bufferId ORDER BY messageId DESC LIMIT 1")
-  fun _findLastByBufferId(bufferId: BufferId_Type): MessageData?
+  fun _findLastByBufferId(bufferId: Int): MessageData?
 
   @Query("SELECT * FROM message WHERE bufferId = :bufferId ORDER BY messageId DESC LIMIT 1")
-  fun _lastMsgId(bufferId: BufferId_Type): LiveData<MessageData>
+  fun _lastMsgId(bufferId: Int): LiveData<MessageData>
 
   @Query("SELECT messageId FROM message WHERE bufferId = :bufferId ORDER BY messageId ASC LIMIT 1")
-  fun _firstMsgId(bufferId: BufferId_Type): Flowable<MsgId_Type>
+  fun _firstMsgId(bufferId: Int): Flowable<Long>
 
   @Query("SELECT messageId FROM message WHERE (bufferId = :bufferId AND type & ~ :type > 0 AND ignored = 0) OR (networkId = :networkId AND type & 2 > 0 AND ignored = 0 AND currentBufferId = :bufferId AND currentBufferType = 4 AND :showUserNotices != 0) OR (bufferId = :serverBufferId AND type & 2 > 0 AND ignored = 0 AND currentBufferId = :bufferId AND currentBufferType = 1 AND :showServerNotices != 0) OR (bufferId = :serverBufferId AND type & 4096 > 0 AND ignored = 0 AND currentBufferId = :bufferId AND :showErrors != 0) ORDER BY messageId ASC LIMIT 1")
-  fun _firstVisibleMsgId(networkId: NetworkId_Type, serverBufferId: BufferId_Type,
-                         bufferId: BufferId_Type, type: Int,
+  fun _firstVisibleMsgId(
+    networkId: Int, serverBufferId: Int,
+    bufferId: Int, type: Int,
                          showUserNotices: Boolean, showServerNotices: Boolean,
-                         showErrors: Boolean): MsgId_Type?
+    showErrors: Boolean
+  ): Long?
 
   @Query("SELECT * FROM message WHERE bufferId = :bufferId ORDER BY messageId ASC LIMIT 1")
-  fun _findFirstByBufferId(bufferId: BufferId_Type): MessageData?
+  fun _findFirstByBufferId(bufferId: Int): MessageData?
 
   @Query("SELECT EXISTS(SELECT 1 FROM message WHERE (bufferId = :bufferId AND type & ~ :type > 0 AND ignored = 0) OR (networkId = :networkId AND type & 2 > 0 AND ignored = 0 AND currentBufferId = :bufferId AND currentBufferType = 4 AND :showUserNotices != 0) OR (bufferId = :serverBufferId AND type & 2 > 0 AND ignored = 0 AND currentBufferId = :bufferId AND currentBufferType = 1 AND :showServerNotices != 0) OR (bufferId = :serverBufferId AND type & 4096 > 0 AND ignored = 0 AND currentBufferId = :bufferId AND :showErrors != 0))")
-  fun _hasVisibleMessages(networkId: NetworkId_Type, serverBufferId: BufferId_Type,
-                          bufferId: BufferId_Type, type: Int,
+  fun _hasVisibleMessages(
+    networkId: Int, serverBufferId: Int,
+    bufferId: Int, type: Int,
                           showUserNotices: Boolean, showServerNotices: Boolean,
                           showErrors: Boolean): Boolean
 
@@ -78,21 +84,21 @@ interface MessageDao {
   fun save(vararg entities: MessageData)
 
   @Query("UPDATE message SET bufferId = :bufferId1 WHERE bufferId = :bufferId2")
-  fun _merge(bufferId1: BufferId_Type, bufferId2: BufferId_Type)
+  fun _merge(bufferId1: Int, bufferId2: Int)
 
   @Query("SELECT count(*) FROM message WHERE bufferId = :bufferId")
-  fun _bufferSize(bufferId: BufferId_Type): Int
+  fun _bufferSize(bufferId: Int): Int
 
   @Query("DELETE FROM message")
   fun clearMessages()
 
   @Query("DELETE FROM message WHERE bufferId = :bufferId")
-  fun clearMessages(bufferId: BufferId_Type)
+  fun clearMessages(bufferId: Int)
 
   @Query(
     "DELETE FROM message WHERE bufferId = :bufferId AND messageId >= :first AND messageId <= :last"
   )
-  fun clearMessages(bufferId: BufferId_Type, first: MsgId_Type, last: MsgId_Type)
+  fun clearMessages(bufferId: Int, first: Long, last: Long)
 }
 
 inline fun MessageDao.buffers() =

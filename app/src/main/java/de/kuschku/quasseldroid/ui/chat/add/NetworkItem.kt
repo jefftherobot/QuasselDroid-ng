@@ -19,7 +19,7 @@
 
 package de.kuschku.quasseldroid.ui.chat.add
 
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.NetworkId
 
 data class NetworkItem(
   val id: NetworkId,

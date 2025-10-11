@@ -32,7 +32,7 @@ import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import de.kuschku.libquassel.quassel.ExtendedFeature
+import de.justjanne.libquassel.protocol.model.QuasselFeature
 import de.kuschku.libquassel.quassel.syncables.HighlightRuleManager
 import de.kuschku.libquassel.quassel.syncables.interfaces.IHighlightRuleManager
 import de.kuschku.libquassel.util.Optional
@@ -145,10 +145,7 @@ class HighlightListFragment : ServiceBoundSettingsFragment(), Savable, Changeabl
 
     modelHelper.negotiatedFeatures.toLiveData().observe(viewLifecycleOwner) { (connected, features) ->
       featureContextCoreSideHighlights.setMode(
-        if (!connected || features.hasFeature(
-            ExtendedFeature.CoreSideHighlights
-          )
-        ) WarningBarView.MODE_NONE
+        if (!connected || QuasselFeature.Legacy.CoreSideHighlights in features) WarningBarView.MODE_NONE
         else WarningBarView.MODE_ICON
       )
     }

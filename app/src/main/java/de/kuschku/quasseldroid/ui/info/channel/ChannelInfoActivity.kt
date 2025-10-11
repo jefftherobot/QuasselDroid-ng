@@ -21,7 +21,7 @@ package de.kuschku.quasseldroid.ui.info.channel
 
 import android.content.Context
 import android.content.Intent
-import de.kuschku.libquassel.protocol.BufferId
+import de.justjanne.libquassel.protocol.model.BufferId
 import de.kuschku.quasseldroid.util.ui.settings.ServiceBoundSettingsActivity
 
 class ChannelInfoActivity : ServiceBoundSettingsActivity(ChannelInfoFragment()) {

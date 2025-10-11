@@ -25,8 +25,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.BufferId_Type
+import de.justjanne.libquassel.protocol.model.BufferId
 import de.kuschku.quasseldroid.persistence.models.Filtered
 import de.kuschku.quasseldroid.persistence.util.AccountId
 import io.reactivex.Flowable
@@ -34,16 +33,16 @@ import io.reactivex.Flowable
 @Dao
 interface FilteredDao {
   @Query("SELECT DISTINCT bufferId FROM filtered WHERE accountId = :accountId")
-  fun _buffers(accountId: Long): List<BufferId_Type>
+  fun _buffers(accountId: Long): List<Int>
 
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   fun replace(vararg entities: Filtered)
 
   @Query("UPDATE filtered SET filtered = :filtered WHERE accountId = :accountId AND bufferId = :bufferId")
-  fun _setFiltered(accountId: Long, bufferId: BufferId_Type, filtered: Int)
+  fun _setFiltered(accountId: Long, bufferId: Int, filtered: Int)
 
   @Query("SELECT IFNULL(t.filtered, :defaultValue) FROM (SELECT filtered FROM filtered WHERE bufferId = :bufferId AND accountId = :accountId UNION SELECT NULL ORDER BY filtered DESC LIMIT 1) t")
-  fun _get(accountId: Long, bufferId: BufferId_Type, defaultValue: Int): Int
+  fun _get(accountId: Long, bufferId: Int, defaultValue: Int): Int
 
   @Query("SELECT * FROM filtered WHERE accountId = :accountId")
   fun _listen(accountId: Long): LiveData<List<Filtered>>
@@ -52,7 +51,7 @@ interface FilteredDao {
   fun _listenRx(accountId: Long): Flowable<List<Filtered>>
 
   @Query("SELECT IFNULL(t.filtered, :defaultValue) FROM (SELECT filtered FROM filtered WHERE bufferId = :bufferId AND accountId = :accountId UNION SELECT NULL ORDER BY filtered DESC LIMIT 1) t")
-  fun _listen(accountId: Long, bufferId: BufferId_Type, defaultValue: Int): LiveData<Int>
+  fun _listen(accountId: Long, bufferId: Int, defaultValue: Int): LiveData<Int>
 
   @Query("DELETE FROM filtered")
   fun clear()
@@ -61,7 +60,7 @@ interface FilteredDao {
   fun _clear(accountId: Long)
 
   @Query("DELETE FROM filtered WHERE bufferId = :bufferId AND accountId = :accountId")
-  fun _clear(accountId: Long, bufferId: BufferId_Type)
+  fun _clear(accountId: Long, bufferId: Int)
 }
 
 inline fun FilteredDao.buffers(accountId: AccountId) =

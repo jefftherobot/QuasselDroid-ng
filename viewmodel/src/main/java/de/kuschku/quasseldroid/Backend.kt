@@ -19,8 +19,8 @@
 
 package de.kuschku.quasseldroid
 
+import de.justjanne.libquassel.protocol.model.BufferId
 import de.kuschku.libquassel.connection.SocketAddress
-import de.kuschku.libquassel.protocol.BufferId
 import de.kuschku.libquassel.session.SessionManager
 
 interface Backend {

@@ -19,13 +19,18 @@
 
 package de.kuschku.libquassel.util
 
+import de.justjanne.libquassel.protocol.model.QuasselFeature
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.protocol.primitive.serializer.Serializer
-import de.kuschku.libquassel.quassel.QuasselFeatures
 import de.kuschku.libquassel.util.nio.ChainedByteBuffer
 import java.nio.ByteBuffer
 
 fun <T> roundTrip(serializer: Serializer<T>, value: T,
-                  features: QuasselFeatures = QuasselFeatures.all()): T {
+                  features: SerializationContext = SerializationContext(
+                    QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+                    QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+                  )
+): T {
   val chainedBuffer = ChainedByteBuffer(
     direct = false
   )
@@ -35,6 +40,10 @@ fun <T> roundTrip(serializer: Serializer<T>, value: T,
 }
 
 fun <T> deserialize(serializer: Serializer<T>, values: ByteArray,
-                    features: QuasselFeatures = QuasselFeatures.all()): T {
+                    features: SerializationContext = SerializationContext(
+                      QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+                      QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+                    )
+): T {
   return serializer.deserialize(ByteBuffer.wrap(byteArrayOf(*values)), features)
 }

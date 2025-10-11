@@ -25,7 +25,7 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.util.helper.nullIf
 import de.kuschku.quasseldroid.databinding.WidgetNickAwayBinding
 import de.kuschku.quasseldroid.databinding.WidgetNickBinding

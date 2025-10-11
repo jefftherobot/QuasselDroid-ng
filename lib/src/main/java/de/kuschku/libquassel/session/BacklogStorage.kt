@@ -19,8 +19,8 @@
 
 package de.kuschku.libquassel.session
 
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.Message
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.Message
 
 interface BacklogStorage {
   fun updateIgnoreRules(session: ISession)

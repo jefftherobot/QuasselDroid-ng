@@ -30,10 +30,8 @@ import androidx.core.graphics.drawable.IconCompat
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.quassel.BufferInfo
+import de.justjanne.libquassel.protocol.model.BufferInfo
 import de.kuschku.libquassel.quassel.syncables.IrcUser
-import de.kuschku.libquassel.util.flag.hasFlag
 import de.kuschku.libquassel.util.irc.SenderColorUtil
 import de.kuschku.quasseldroid.R
 import de.kuschku.quasseldroid.persistence.util.AccountId
@@ -91,7 +89,7 @@ object ShortcutCreationHelper {
 
     val colorContext = ColorContext(context, messageSettings)
 
-    if (info.type.hasFlag(Buffer_Type.QueryBuffer)) {
+    if (info.type.contains(de.justjanne.libquassel.protocol.model.BufferInfo.Type.Query)) {
       val nickName = info.bufferName ?: ""
       val senderColorIndex = SenderColorUtil.senderColor(nickName)
       val rawInitial = nickName.trimStart(*IGNORED_CHARS).firstOrNull()

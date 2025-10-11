@@ -19,10 +19,9 @@
 
 package de.kuschku.libquassel.protocol.primitive.serializer
 
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.protocol.NetworkId
-import de.kuschku.libquassel.quassel.BufferInfo
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.util.deserialize
 import de.kuschku.libquassel.util.roundTrip
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -34,7 +33,7 @@ class BufferInfoSerializerTest {
     val value = BufferInfo(
       BufferId(-1),
       NetworkId(-1),
-      Buffer_Type.of(),
+      BufferInfo.Type.Bitset(),
       -1,
       ""
     )
@@ -47,9 +46,9 @@ class BufferInfoSerializerTest {
   @Test
   fun testNormal() {
     val value = BufferInfo(
-      BufferId.MAX_VALUE,
-      NetworkId.MAX_VALUE,
-      Buffer_Type.of(*Buffer_Type.validValues),
+      BufferId(Int.MAX_VALUE),
+      NetworkId(Int.MAX_VALUE),
+      BufferInfo.Type.Bitset(*BufferInfo.Type.entries.toTypedArray()),
       Int.MAX_VALUE,
       "äẞ\u0000\uFFFF"
     )

@@ -31,7 +31,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.afollestad.materialdialogs.MaterialDialog
-import de.kuschku.libquassel.protocol.IdentityId
+import de.justjanne.libquassel.protocol.model.IdentityId
 import de.kuschku.libquassel.quassel.syncables.Identity
 import de.kuschku.libquassel.session.ISession
 import de.kuschku.libquassel.util.Optional

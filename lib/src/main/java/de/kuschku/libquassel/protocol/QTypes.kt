@@ -21,12 +21,6 @@
 package de.kuschku.libquassel.protocol
 
 import de.kuschku.libquassel.protocol.primitive.serializer.StringSerializer
-import de.kuschku.libquassel.quassel.BufferInfo
-import de.kuschku.libquassel.quassel.LegacyFeature
-import de.kuschku.libquassel.quassel.ProtocolFeature
-import de.kuschku.libquassel.quassel.syncables.interfaces.INetwork
-import de.kuschku.libquassel.util.flag.Flags
-import de.kuschku.libquassel.util.flag.ShortFlags
 import de.kuschku.libquassel.util.helper.deserializeString
 import java.nio.ByteBuffer
 
@@ -35,27 +29,6 @@ typealias All_ = Any?
 typealias QVariant_ = QVariant<*>
 typealias QVariantMap = Map<String, QVariant_>
 typealias QVariantList = List<QVariant_>
-
-typealias Message_Type = Message.MessageType
-typealias Message_Types = Flags<Message_Type>
-
-typealias Message_Flag = Message.MessageFlag
-typealias Message_Flags = Flags<Message_Flag>
-
-typealias Legacy_Feature = LegacyFeature
-typealias Legacy_Features = Flags<Legacy_Feature>
-
-typealias Protocol_Feature = ProtocolFeature
-typealias Protocol_Features = Flags<Protocol_Feature>
-
-typealias Network_ChannelModeType = INetwork.ChannelModeType
-typealias Network_ChannelModeTypes = Flags<Network_ChannelModeType>
-
-typealias Buffer_Type = BufferInfo.Type
-typealias Buffer_Types = ShortFlags<Buffer_Type>
-
-typealias Buffer_Activity = BufferInfo.Activity
-typealias Buffer_Activities = Flags<Buffer_Activity>
 
 inline fun <T> ARG(data: T?, type: QtType) = QVariant.of(data, type)
 inline fun <T> ARG(data: T?, type: QuasselType) = QVariant.of(data, type)

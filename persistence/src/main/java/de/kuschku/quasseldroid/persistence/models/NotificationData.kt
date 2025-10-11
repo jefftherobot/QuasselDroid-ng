@@ -23,24 +23,28 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import de.kuschku.libquassel.protocol.*
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.Message
+import de.justjanne.libquassel.protocol.model.MsgId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import org.threeten.bp.Instant
 
 @Entity(tableName = "notification", indices = [Index("bufferId")])
 data class NotificationData(
   @PrimaryKey
   @ColumnInfo(name = "messageId")
-  var rawMessageId: MsgId_Type,
+  var rawMessageId: Long,
   var creationTime: Instant,
   var time: Instant,
-  var type: Message_Types,
-  var flag: Message_Flags,
+  var type: Message.Type.Bitset,
+  var flag: Message.Flag.Bitset,
   @ColumnInfo(name = "bufferId")
-  var rawBufferId: BufferId_Type,
+  var rawBufferId: Int,
   var bufferName: String,
-  var bufferType: Buffer_Types,
+  var bufferType: BufferInfo.Type.Bitset,
   @ColumnInfo(name = "networkId")
-  var rawNetworkId: NetworkId_Type,
+  var rawNetworkId: Int,
   var networkName: String,
   var sender: String,
   var senderPrefixes: String,
@@ -67,11 +71,11 @@ data class NotificationData(
       messageId: MsgId,
       creationTime: Instant,
       time: Instant,
-      type: Message_Types,
-      flag: Message_Flags,
+      type: Message.Type.Bitset,
+      flag: Message.Flag.Bitset,
       bufferId: BufferId,
       bufferName: String,
-      bufferType: Buffer_Types,
+      bufferType: BufferInfo.Type.Bitset,
       networkId: NetworkId,
       networkName: String,
       sender: String,

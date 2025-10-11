@@ -27,17 +27,13 @@ import android.widget.AdapterView
 import android.widget.EditText
 import android.widget.Spinner
 import androidx.appcompat.widget.SwitchCompat
-import de.kuschku.libquassel.protocol.Buffer_Activity
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.quassel.syncables.BufferViewConfig
 import de.kuschku.libquassel.quassel.syncables.Network
 import de.kuschku.libquassel.quassel.syncables.interfaces.INetwork
 import de.kuschku.libquassel.session.ISession
 import de.kuschku.libquassel.util.Optional
-import de.kuschku.libquassel.util.flag.hasFlag
-import de.kuschku.libquassel.util.flag.minus
-import de.kuschku.libquassel.util.flag.plus
 import de.kuschku.libquassel.util.helper.combineLatest
 import de.kuschku.libquassel.util.helper.safeSwitchMap
 import de.kuschku.quasseldroid.R
@@ -87,19 +83,19 @@ abstract class ChatListBaseFragment(private val initDefault: Boolean) :
 
     val minimumActivityAdapter = MinimumActivityAdapter(listOf(
       MinimumActivityItem(
-        activity = Buffer_Activity.NoActivity,
+        activity = null,
         name = R.string.settings_chatlist_minimum_activity_no_activity
       ),
       MinimumActivityItem(
-        activity = Buffer_Activity.OtherActivity,
+        activity = BufferInfo.Activity.Other,
         name = R.string.settings_chatlist_minimum_activity_other_activity
       ),
       MinimumActivityItem(
-        activity = Buffer_Activity.NewMessage,
+        activity = BufferInfo.Activity.Message,
         name = R.string.settings_chatlist_minimum_activity_new_message
       ),
       MinimumActivityItem(
-        activity = Buffer_Activity.Highlight,
+        activity = BufferInfo.Activity.Highlight,
         name = R.string.settings_chatlist_minimum_activity_highlight
       )
     ))
@@ -179,7 +175,8 @@ abstract class ChatListBaseFragment(private val initDefault: Boolean) :
         showSearch.isChecked = data.showSearch()
         sortAlphabetically.isChecked = data.sortAlphabetically()
         addNewBuffersAutomatically.isChecked = data.addNewBuffersAutomatically()
-        showStatusBuffer.isChecked = data.allowedBufferTypes().hasFlag(Buffer_Type.StatusBuffer)
+        showStatusBuffer.isChecked =
+          data.allowedBufferTypes().contains(BufferInfo.Type.Status)
 
         minimumActivity.setSelection(
           minimumActivityAdapter.indexOf(data.minimumActivity()) ?: 0
@@ -190,8 +187,10 @@ abstract class ChatListBaseFragment(private val initDefault: Boolean) :
         hideInactiveBuffers.isChecked = data.hideInactiveBuffers()
         hideInactiveNetworks.isChecked = data.hideInactiveNetworks()
 
-        showQueries.isChecked = data.allowedBufferTypes().hasFlag(Buffer_Type.QueryBuffer)
-        showChannels.isChecked = data.allowedBufferTypes().hasFlag(Buffer_Type.ChannelBuffer)
+        showQueries.isChecked =
+          data.allowedBufferTypes().contains(BufferInfo.Type.Query)
+        showChannels.isChecked =
+          data.allowedBufferTypes().contains(BufferInfo.Type.Channel)
       }
     }
   }
@@ -210,14 +209,14 @@ abstract class ChatListBaseFragment(private val initDefault: Boolean) :
     data.setHideInactiveBuffers(hideInactiveBuffers.isChecked)
     data.setHideInactiveNetworks(hideInactiveNetworks.isChecked)
 
-    var allowedBufferTypes = data.allowedBufferTypes()
-    if (showQueries.isChecked) allowedBufferTypes += Buffer_Type.QueryBuffer
-    else allowedBufferTypes -= Buffer_Type.QueryBuffer
-    if (showChannels.isChecked) allowedBufferTypes += Buffer_Type.ChannelBuffer
-    else allowedBufferTypes -= Buffer_Type.ChannelBuffer
-    if (showStatusBuffer.isChecked) allowedBufferTypes += Buffer_Type.StatusBuffer
-    else allowedBufferTypes -= Buffer_Type.StatusBuffer
-    data.setAllowedBufferTypes(allowedBufferTypes)
+    val allowedBufferTypes = data.allowedBufferTypes().toMutableSet()
+    if (showQueries.isChecked) allowedBufferTypes.add(BufferInfo.Type.Query)
+    else allowedBufferTypes.remove(BufferInfo.Type.Query)
+    if (showChannels.isChecked) allowedBufferTypes.add(BufferInfo.Type.Channel)
+    else allowedBufferTypes.remove(BufferInfo.Type.Channel)
+    if (showStatusBuffer.isChecked) allowedBufferTypes.add(BufferInfo.Type.Status)
+    else allowedBufferTypes.remove(BufferInfo.Type.Status)
+    data.setAllowedBufferTypes(BufferInfo.Type.Bitset(allowedBufferTypes))
 
     data.setNetworkId(NetworkId(networkId.selectedItemId.toInt()))
     data.setMinimumActivity(minimumActivity.selectedItemId.toInt())

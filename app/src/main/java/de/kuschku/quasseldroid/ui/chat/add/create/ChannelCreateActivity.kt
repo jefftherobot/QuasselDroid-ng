@@ -21,7 +21,7 @@ package de.kuschku.quasseldroid.ui.chat.add.create
 
 import android.content.Context
 import android.content.Intent
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.quasseldroid.util.ui.settings.ServiceBoundSettingsActivity
 
 class ChannelCreateActivity : ServiceBoundSettingsActivity(ChannelCreateFragment()) {

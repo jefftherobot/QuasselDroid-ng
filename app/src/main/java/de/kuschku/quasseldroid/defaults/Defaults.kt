@@ -20,9 +20,8 @@
 package de.kuschku.quasseldroid.defaults
 
 import android.content.Context
-import de.kuschku.libquassel.protocol.Buffer_Activity
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.quassel.syncables.BufferViewConfig
 import de.kuschku.libquassel.quassel.syncables.Identity
 import de.kuschku.libquassel.quassel.syncables.Network
@@ -38,16 +37,20 @@ object Defaults {
 
   fun bufferViewConfig(context: Context, proxy: SignalProxy = SignalProxy.NULL) =
     BufferViewConfig(-1, proxy).apply {
-      setAllowedBufferTypes(Buffer_Type.of(
-        Buffer_Type.StatusBuffer, Buffer_Type.ChannelBuffer, Buffer_Type.QueryBuffer
-      ))
+      setAllowedBufferTypes(
+        BufferInfo.Type.Bitset(
+          BufferInfo.Type.Status,
+          BufferInfo.Type.Channel,
+          BufferInfo.Type.Query
+        )
+      )
       setHideInactiveBuffers(false)
       setHideInactiveNetworks(false)
       setAddNewBuffersAutomatically(true)
       setSortAlphabetically(true)
       setShowSearch(true)
       setDisableDecoration(false)
-      setMinimumActivity(Buffer_Activity.NoActivity.toInt())
+      setMinimumActivity(BufferInfo.Activity.Bitset().value)
     }
 
   fun identity(context: Context, proxy: SignalProxy = SignalProxy.NULL) =

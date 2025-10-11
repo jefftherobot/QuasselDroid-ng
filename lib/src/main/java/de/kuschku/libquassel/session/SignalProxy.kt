@@ -20,13 +20,12 @@
 package de.kuschku.libquassel.session
 
 import de.justjanne.libquassel.annotations.ProtocolSide
-import de.kuschku.libquassel.connection.Features
-import de.kuschku.libquassel.protocol.IdentityId
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.IdentityId
+import de.justjanne.libquassel.protocol.model.NetworkId
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.protocol.QVariantList
 import de.kuschku.libquassel.protocol.message.HandshakeMessage
 import de.kuschku.libquassel.protocol.message.SignalProxyMessage
-import de.kuschku.libquassel.quassel.QuasselFeatures
 import de.kuschku.libquassel.quassel.syncables.Identity
 import de.kuschku.libquassel.quassel.syncables.Network
 import de.kuschku.libquassel.quassel.syncables.interfaces.ISyncableObject
@@ -66,7 +65,7 @@ interface SignalProxy {
   fun synchronize(syncableObject: ISyncableObject?) = synchronize(syncableObject, false)
   fun stopSynchronize(syncableObject: ISyncableObject?)
 
-  val features: Features
+  val features: SerializationContext
 
   companion object {
     val NULL = object : SignalProxy {
@@ -87,7 +86,7 @@ interface SignalProxy {
       override fun synchronize(syncableObject: ISyncableObject?, baseInit: Boolean) = Unit
       override fun stopSynchronize(syncableObject: ISyncableObject?) = Unit
 
-      override val features get() = Features(QuasselFeatures.empty(), QuasselFeatures.empty())
+      override val features get() = SerializationContext()
     }
   }
 }

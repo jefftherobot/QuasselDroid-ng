@@ -19,7 +19,6 @@
 
 package de.kuschku.libquassel.protocol.message
 
-import de.kuschku.libquassel.protocol.Legacy_Features
 import de.kuschku.libquassel.protocol.QVariantList
 import de.kuschku.libquassel.protocol.QVariantMap
 import de.kuschku.libquassel.protocol.value
@@ -28,7 +27,7 @@ import java.io.Serializable
 sealed class HandshakeMessage : Serializable {
   class ClientInit(
     val clientVersion: String?, val buildDate: String?,
-    val clientFeatures: Legacy_Features?, val featureList: List<String>
+    val clientFeatures: UInt?, val featureList: List<String>
   ) : HandshakeMessage() {
     override fun toString(): String {
       return "ClientInit(clientVersion=$clientVersion, buildDate=$buildDate, clientFeatures=$clientFeatures, featureList=$featureList)"
@@ -42,7 +41,7 @@ sealed class HandshakeMessage : Serializable {
   }
 
   class ClientInitAck(
-    val coreFeatures: Legacy_Features?, val coreConfigured: Boolean?,
+    val coreFeatures: UInt?, val coreConfigured: Boolean?,
     val backendInfo: QVariantList?, val authenticatorInfo: QVariantList?,
     val featureList: List<String>
   ) : HandshakeMessage() {

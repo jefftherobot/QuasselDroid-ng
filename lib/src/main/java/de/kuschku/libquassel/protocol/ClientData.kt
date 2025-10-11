@@ -19,26 +19,28 @@
 
 package de.kuschku.libquassel.protocol
 
-import de.kuschku.libquassel.quassel.QuasselFeatures
+import de.justjanne.libquassel.protocol.model.QuasselFeature
+import de.justjanne.libquassel.protocol.model.QuasselProtocol
+import de.justjanne.libquassel.protocol.model.QuasselProtocolFeature
 import org.threeten.bp.Instant
 
 data class ClientData(
   val identifier: String,
   val buildDate: Instant,
-  val clientFeatures: QuasselFeatures,
-  val protocolFeatures: Protocol_Features,
-  val supportedProtocols: List<Protocol>
+  val clientFeatures: Set<QuasselFeature>,
+  val protocolFeatures: QuasselProtocolFeature.Bitset,
+  val supportedProtocols: List<QuasselProtocol>
 ) {
   companion object {
     val DEFAULT = ClientData(
       identifier = "libquassel-java",
       buildDate = Instant.EPOCH,
-      clientFeatures = QuasselFeatures.all(),
-      protocolFeatures = Protocol_Features.of(
-        Protocol_Feature.Compression,
-        Protocol_Feature.TLS
+      clientFeatures = QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+      protocolFeatures = QuasselProtocolFeature.Bitset(
+        QuasselProtocolFeature.TLS,
+        QuasselProtocolFeature.Compression
       ),
-      supportedProtocols = listOf(Protocol.Datastream)
+      supportedProtocols = listOf(QuasselProtocol.Datastream)
     )
   }
 }

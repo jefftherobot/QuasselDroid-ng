@@ -19,14 +19,18 @@
 
 package de.kuschku.libquassel.protocol.primitive.serializer
 
-import de.kuschku.libquassel.protocol.*
-import de.kuschku.libquassel.quassel.QuasselFeatures
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
+import de.kuschku.libquassel.protocol.All_
+import de.kuschku.libquassel.protocol.QVariant
+import de.kuschku.libquassel.protocol.QVariant_
+import de.kuschku.libquassel.protocol.QtType
+import de.kuschku.libquassel.protocol.QuasselType
 import de.kuschku.libquassel.util.nio.ChainedByteBuffer
 import java.nio.ByteBuffer
 
 object VariantSerializer : Serializer<QVariant_> {
   @Suppress("UNCHECKED_CAST")
-  override fun serialize(buffer: ChainedByteBuffer, data: QVariant_, features: QuasselFeatures) {
+  override fun serialize(buffer: ChainedByteBuffer, data: QVariant_, features: SerializationContext) {
     IntSerializer.serialize(buffer, data.type.id, features)
     BoolSerializer.serialize(buffer, false, features)
     if (data is QVariant.Custom && data.type == QtType.UserType) {
@@ -35,7 +39,7 @@ object VariantSerializer : Serializer<QVariant_> {
     (data.serializer as Serializer<Any?>).serialize(buffer, data.data, features)
   }
 
-  override fun deserialize(buffer: ByteBuffer, features: QuasselFeatures): QVariant_ {
+  override fun deserialize(buffer: ByteBuffer, features: SerializationContext): QVariant_ {
     val rawType = IntSerializer.deserialize(buffer, features)
     val type = QtType.of(rawType)
     @Suppress("UNUSED_VARIABLE")

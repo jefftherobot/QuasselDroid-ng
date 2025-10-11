@@ -20,17 +20,15 @@
 package de.kuschku.quasseldroid.ui.info.channel
 
 import android.content.Context
-import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.protocol.NetworkId
-import de.kuschku.libquassel.quassel.BufferInfo
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.quassel.syncables.IrcChannel
 import de.kuschku.libquassel.util.helper.combineLatest
 import de.kuschku.libquassel.util.helper.safeSwitchMap
@@ -128,7 +126,7 @@ class ChannelInfoFragment : ServiceBoundFragment() {
       }
     }.toLiveData().observe(viewLifecycleOwner) { (info, channel) ->
       name.text = channel.name()
-      val (content, hasSpoilers) = contentFormatter.formatContent(
+      val (content, _) = contentFormatter.formatContent(
         channel.topic(),
         networkId = channel.network().networkId(),
         linkClickListener = linkClickListener,
@@ -136,7 +134,7 @@ class ChannelInfoFragment : ServiceBoundFragment() {
       topic.text = content
 
       currentBufferInfo = info
-      actionShortcut.visibleIf(info != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+      actionShortcut.visibleIf(info != null)
 
       actionEditTopic.setOnClickListener {
         TopicActivity.launch(requireContext(), buffer = arguments?.getInt("bufferId") ?: -1)
@@ -146,7 +144,7 @@ class ChannelInfoFragment : ServiceBoundFragment() {
         modelHelper.connectedSession.value?.orNull()?.let { session ->
           session.bufferSyncer.find(
             networkId = channel.network().networkId(),
-            type = Buffer_Type.of(Buffer_Type.StatusBuffer)
+            type = BufferInfo.Type.Bitset(BufferInfo.Type.Status)
           )?.let { statusInfo ->
             session.rpcHandler.sendInput(statusInfo, "/part ${channel.name()}")
             requireActivity().finish()
@@ -158,7 +156,7 @@ class ChannelInfoFragment : ServiceBoundFragment() {
         modelHelper.connectedSession.value?.orNull()?.let { session ->
           session.bufferSyncer.find(
             networkId = channel.network().networkId(),
-            type = Buffer_Type.of(Buffer_Type.StatusBuffer)
+            type = BufferInfo.Type.Bitset(BufferInfo.Type.Status)
           )?.let { statusInfo ->
             session.rpcHandler.sendInput(statusInfo, "/who ${channel.name()}")
             requireActivity().finish()

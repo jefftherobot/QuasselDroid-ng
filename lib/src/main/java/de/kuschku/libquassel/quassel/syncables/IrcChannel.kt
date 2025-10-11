@@ -20,8 +20,14 @@
 
 package de.kuschku.libquassel.quassel.syncables
 
-import de.kuschku.libquassel.protocol.*
+import de.kuschku.libquassel.protocol.QStringList
+import de.kuschku.libquassel.protocol.QVariant
+import de.kuschku.libquassel.protocol.QVariantList
+import de.kuschku.libquassel.protocol.QVariantMap
+import de.kuschku.libquassel.protocol.QVariant_
 import de.kuschku.libquassel.protocol.QtType
+import de.kuschku.libquassel.protocol.value
+import de.kuschku.libquassel.protocol.valueOr
 import de.kuschku.libquassel.quassel.syncables.interfaces.IIrcChannel
 import de.kuschku.libquassel.quassel.syncables.interfaces.INetwork
 import de.kuschku.libquassel.session.SignalProxy
@@ -365,7 +371,7 @@ class IrcChannel(
         _C_channelModes[mode] = value!!
       INetwork.ChannelModeType.D_CHANMODE     ->
         _D_channelModes.add(mode)
-      INetwork.ChannelModeType.NOT_A_CHANMODE ->
+      null ->
         throw IllegalArgumentException("Received invalid channel mode: $mode $value")
     }
   }
@@ -380,7 +386,7 @@ class IrcChannel(
         _C_channelModes.remove(mode)
       INetwork.ChannelModeType.D_CHANMODE     ->
         _D_channelModes.remove(mode)
-      INetwork.ChannelModeType.NOT_A_CHANMODE ->
+      null ->
         throw IllegalArgumentException("Received invalid channel mode: $mode $value")
     }
   }

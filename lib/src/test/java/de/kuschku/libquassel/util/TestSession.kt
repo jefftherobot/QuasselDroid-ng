@@ -19,18 +19,18 @@
 
 package de.kuschku.libquassel.util
 
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.IdentityId
+import de.justjanne.libquassel.protocol.model.Message
+import de.justjanne.libquassel.protocol.model.MsgId
+import de.justjanne.libquassel.protocol.model.NetworkId
+import de.justjanne.libquassel.protocol.model.QuasselFeature
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.connection.ConnectionState
-import de.kuschku.libquassel.connection.Features
-import de.kuschku.libquassel.protocol.IdentityId
-import de.kuschku.libquassel.protocol.Message_Type
-import de.kuschku.libquassel.protocol.Message_Types
-import de.kuschku.libquassel.protocol.MsgId
-import de.kuschku.libquassel.protocol.NetworkId
 import de.kuschku.libquassel.protocol.QVariantList
 import de.kuschku.libquassel.protocol.QVariantMap
 import de.kuschku.libquassel.protocol.message.HandshakeMessage
 import de.kuschku.libquassel.protocol.message.SignalProxyMessage
-import de.kuschku.libquassel.quassel.BufferInfo
 import de.kuschku.libquassel.quassel.syncables.AliasManager
 import de.kuschku.libquassel.quassel.syncables.BacklogManager
 import de.kuschku.libquassel.quassel.syncables.BufferSyncer
@@ -181,7 +181,10 @@ class TestSession : ProtocolHandler({ throw it }), ISession {
     error = Observable.empty()
   )
 
-  override val features = Features.all()
+  override val features = SerializationContext(
+    QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+    QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+  )
   override val sslSession = BehaviorSubject.createDefault(Optional.empty<SSLSession>())
 
   override val aliasManager = AliasManager(proxy)
@@ -283,7 +286,7 @@ class TestSession : ProtocolHandler({ throw it }), ISession {
 
   data class BufferTestData(
     val bufferInfo: BufferInfo,
-    val activity: Message_Types = Message_Type.of(),
+    val activity: Message.Type.Bitset = Message.Type.Bitset(),
     val lastSeenMsg: MsgId = MsgId(-1),
     val markerLine: MsgId = MsgId(-1),
     val highlightCount: Int = 0

@@ -19,9 +19,8 @@
 
 package de.kuschku.libquassel.integration
 
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.protocol.NetworkId
-import de.kuschku.libquassel.quassel.BufferInfo
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.quassel.syncables.interfaces.IAliasManager
 import de.kuschku.libquassel.util.TestSession
 import de.kuschku.libquassel.util.setupTestSession
@@ -38,32 +37,34 @@ class AliasManagerTest {
   @BeforeEach
   fun setUp() {
     session = setupTestSession()
-    session.aliasManager.setAliasList(listOf(
-      IAliasManager.Alias(
-        "userexpansion",
-        "$1 $1:account $1:hostname $1:identd $1:ident"
-      ),
-      IAliasManager.Alias(
-        "channelexpansion",
-        "\$channel"
-      ),
-      IAliasManager.Alias(
-        "rangeexpansion",
-        "1 \"\$1\" 2 \"\$2\" 3..4 \"\$3..4\" 3.. \"\$3..\""
+    session.aliasManager.setAliasList(
+      listOf(
+        IAliasManager.Alias(
+          "userexpansion",
+          "$1 $1:account $1:hostname $1:identd $1:ident"
+        ),
+        IAliasManager.Alias(
+          "channelexpansion",
+          "\$channel"
+        ),
+        IAliasManager.Alias(
+          "rangeexpansion",
+          "1 \"\$1\" 2 \"\$2\" 3..4 \"\$3..4\" 3.. \"\$3..\""
+        )
       )
-    ))
+    )
 
     channelBuffer = session.bufferSyncer.find(
       bufferName = "#quassel-test",
       networkId = NetworkId(1)
     )!!
-    assert(channelBuffer.type == Buffer_Type.of(Buffer_Type.ChannelBuffer))
+    assert(channelBuffer.type == BufferInfo.Type.Bitset(BufferInfo.Type.Channel))
 
     queryBuffer = session.bufferSyncer.find(
       bufferName = "digitalcircuit",
       networkId = NetworkId(1)
     )!!
-    assert(queryBuffer.type == Buffer_Type.of(Buffer_Type.QueryBuffer))
+    assert(queryBuffer.type == BufferInfo.Type.Bitset(BufferInfo.Type.Query))
   }
 
   // Test with user where identd works

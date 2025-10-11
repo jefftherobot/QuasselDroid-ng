@@ -19,6 +19,9 @@
 
 package de.kuschku.libquassel.connection
 
+import de.justjanne.libquassel.protocol.model.QuasselFeature
+import de.justjanne.libquassel.protocol.model.QuasselProtocolFeature
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.protocol.ClientData
 import de.kuschku.libquassel.protocol.message.HandshakeMessage
 import de.kuschku.libquassel.protocol.message.SignalProxyMessage
@@ -26,8 +29,6 @@ import de.kuschku.libquassel.protocol.primitive.serializer.HandshakeVariantMapSe
 import de.kuschku.libquassel.protocol.primitive.serializer.IntSerializer
 import de.kuschku.libquassel.protocol.primitive.serializer.ProtocolInfoSerializer
 import de.kuschku.libquassel.protocol.primitive.serializer.VariantListSerializer
-import de.kuschku.libquassel.quassel.ProtocolFeature
-import de.kuschku.libquassel.quassel.QuasselFeatures
 import de.kuschku.libquassel.session.ProtocolHandler
 import de.kuschku.libquassel.ssl.TrustManagers
 import de.kuschku.libquassel.util.Optional
@@ -37,7 +38,6 @@ import de.kuschku.libquassel.util.compatibility.LoggingHandler.Companion.log
 import de.kuschku.libquassel.util.compatibility.LoggingHandler.LogLevel.DEBUG
 import de.kuschku.libquassel.util.compatibility.LoggingHandler.LogLevel.WARN
 import de.kuschku.libquassel.util.compatibility.reference.JavaHandlerService
-import de.kuschku.libquassel.util.flag.hasFlag
 import de.kuschku.libquassel.util.helper.hexDump
 import de.kuschku.libquassel.util.helper.safeValue
 import de.kuschku.libquassel.util.helper.write
@@ -45,7 +45,6 @@ import de.kuschku.libquassel.util.nio.ChainedByteBuffer
 import de.kuschku.libquassel.util.nio.WrappedChannel
 import io.reactivex.subjects.BehaviorSubject
 import java.io.Closeable
-import java.lang.Thread.UncaughtExceptionHandler
 import java.net.Socket
 import java.net.SocketException
 import java.nio.ByteBuffer
@@ -58,7 +57,7 @@ class CoreConnection(
   private val address: SocketAddress,
   private val clientData: ClientData = ClientData.DEFAULT,
   private val requireSsl: Boolean = false,
-  private val features: Features = Features(clientData.clientFeatures, QuasselFeatures.empty()),
+  private val features: SerializationContext = SerializationContext(clientData.clientFeatures, emptySet()),
   private val handlerService: HandlerService = JavaHandlerService(),
   private val trustManager: X509TrustManager = TrustManagers.default(),
   private val hostnameVerifier: HostnameVerifier = HttpsURLConnection.getDefaultHostnameVerifier()
@@ -120,13 +119,13 @@ class CoreConnection(
     setState(ConnectionState.HANDSHAKE)
     IntSerializer.serialize(
       chainedBuffer,
-      0x42b33f00 or clientData.protocolFeatures.toInt(),
-      features.negotiated
+      0x42b33f00 or clientData.protocolFeatures.value.toInt(),
+      features
     )
     for (supportedProtocol in clientData.supportedProtocols) {
-      IntSerializer.serialize(chainedBuffer, supportedProtocol.toInt(), features.negotiated)
+      IntSerializer.serialize(chainedBuffer, supportedProtocol.value.toInt(), features)
     }
-    IntSerializer.serialize(chainedBuffer, 1 shl 31, features.negotiated)
+    IntSerializer.serialize(chainedBuffer, 1 shl 31, features)
     channel?.write(chainedBuffer)
     channel?.flush()
   }
@@ -135,12 +134,12 @@ class CoreConnection(
     sizeBuffer.clear()
     channel?.read(sizeBuffer)
     sizeBuffer.flip()
-    val protocol = ProtocolInfoSerializer.deserialize(sizeBuffer, features.negotiated)
+    val protocol = ProtocolInfoSerializer.deserialize(sizeBuffer, features)
 
     log(DEBUG, TAG, "Protocol negotiated $protocol")
 
     // Wrap socket in SSL context if ssl is enabled
-    if (protocol.flags.hasFlag(ProtocolFeature.TLS)) {
+    if (protocol.flags.contains(QuasselProtocolFeature.TLS)) {
       channel = channel?.withSSL(trustManager, hostnameVerifier, address)
     } else if (requireSsl) {
       securityExceptionCallback?.invoke(QuasselSecurityException.NoSsl)
@@ -148,7 +147,7 @@ class CoreConnection(
     }
 
     // Wrap socket in deflater if compression is enabled
-    if (protocol.flags.hasFlag(ProtocolFeature.Compression)) {
+    if (protocol.flags.contains(QuasselProtocolFeature.Compression)) {
       channel = channel?.withCompression()
     }
 
@@ -160,8 +159,10 @@ class CoreConnection(
           HandshakeMessage.ClientInit(
             clientVersion = clientData.identifier,
             buildDate = clientData.buildDate.epochSecond.toString(),
-            clientFeatures = clientData.clientFeatures.toInt(),
-            featureList = clientData.clientFeatures.toStringList()
+            clientFeatures = QuasselFeature.Legacy.Bitset(
+              clientData.clientFeatures.filterIsInstance<QuasselFeature.Legacy>()
+            ).value,
+            featureList = clientData.clientFeatures.map { it.id }
           )
         )
       }
@@ -189,7 +190,7 @@ class CoreConnection(
         handlerService.write(
           MessageRunnable(
             data, HandshakeVariantMapSerializer, chainedBuffer, channel,
-            features.negotiated
+            features
           )
         )
       } catch (e: Throwable) {
@@ -205,7 +206,7 @@ class CoreConnection(
         handlerService.write(
           MessageRunnable(
             data, VariantListSerializer, chainedBuffer, channel,
-            features.negotiated
+            features
           )
         )
       } catch (e: Throwable) {
@@ -225,7 +226,7 @@ class CoreConnection(
           break
         sizeBuffer.flip()
 
-        val size = IntSerializer.deserialize(sizeBuffer, features.negotiated)
+        val size = IntSerializer.deserialize(sizeBuffer, features)
         if (size > 64 * 1024 * 1024)
           throw SocketException("Too large frame received: $size")
         val dataBuffer = ByteBuffer.allocateDirect(size)
@@ -277,7 +278,7 @@ class CoreConnection(
   private fun processSigProxy(dataBuffer: ByteBuffer) = handlerService.deserialize {
     try {
       val msg = SignalProxyMessage.deserialize(
-        VariantListSerializer.deserialize(dataBuffer, features.negotiated)
+        VariantListSerializer.deserialize(dataBuffer, features)
       )
       handlerService.backend {
         try {
@@ -297,7 +298,7 @@ class CoreConnection(
 
   private fun processHandshake(dataBuffer: ByteBuffer) = try {
     val msg = HandshakeMessage.deserialize(
-      HandshakeVariantMapSerializer.deserialize(dataBuffer, features.negotiated)
+      HandshakeVariantMapSerializer.deserialize(dataBuffer, features)
     )
     try {
       handler?.handle(msg)

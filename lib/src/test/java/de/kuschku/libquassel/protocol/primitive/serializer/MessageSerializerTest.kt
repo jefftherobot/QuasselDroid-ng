@@ -19,15 +19,13 @@
 
 package de.kuschku.libquassel.protocol.primitive.serializer
 
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.protocol.Message
-import de.kuschku.libquassel.protocol.Message_Flag
-import de.kuschku.libquassel.protocol.Message_Type
-import de.kuschku.libquassel.protocol.MsgId
-import de.kuschku.libquassel.protocol.NetworkId
-import de.kuschku.libquassel.quassel.BufferInfo
-import de.kuschku.libquassel.quassel.QuasselFeatures
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.Message
+import de.justjanne.libquassel.protocol.model.MsgId
+import de.justjanne.libquassel.protocol.model.NetworkId
+import de.justjanne.libquassel.protocol.model.QuasselFeature
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.util.deserialize
 import de.kuschku.libquassel.util.roundTrip
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -40,12 +38,12 @@ class MessageSerializerTest {
     val value = Message(
       MsgId(-1),
       Instant.EPOCH,
-      Message_Type.of(),
-      Message_Flag.of(),
+      Message.Type.Bitset(),
+      Message.Flag.Bitset(),
       BufferInfo(
         BufferId(-1),
         NetworkId(-1),
-        Buffer_Type.of(),
+        BufferInfo.Type.Bitset(),
         -1,
         ""
       ),
@@ -55,10 +53,10 @@ class MessageSerializerTest {
       "",
       ""
     )
-    val other = roundTrip(MessageSerializer, value, features = QuasselFeatures.empty())
+    val other = roundTrip(MessageSerializer, value, features = SerializationContext())
     assertEquals(value, other)
     // @formatter:off
-    assertEquals(value, deserialize(MessageSerializer, byteArrayOf(-1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, -1, 0, 0, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), features = QuasselFeatures.empty()))
+    assertEquals(value, deserialize(MessageSerializer, byteArrayOf(-1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, -1, 0, 0, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), features = SerializationContext()))
     // @formatter:on
   }
 
@@ -67,12 +65,12 @@ class MessageSerializerTest {
     val value = Message(
       MsgId(Int.MAX_VALUE.toLong()),
       Instant.ofEpochMilli(1524601750000),
-      Message_Type.of(*Message_Type.values()),
-      Message_Flag.of(*Message_Flag.values()),
+      Message.Type.Bitset(*Message.Type.entries.toTypedArray()),
+      Message.Flag.Bitset(*Message.Flag.entries.toTypedArray()),
       BufferInfo(
-        BufferId.MAX_VALUE,
-        NetworkId.MAX_VALUE,
-        Buffer_Type.of(*Buffer_Type.validValues),
+        BufferId(Int.MAX_VALUE),
+        NetworkId(Int.MAX_VALUE),
+        BufferInfo.Type.Bitset(*BufferInfo.Type.entries.toTypedArray()),
         Int.MAX_VALUE,
         "äẞ\u0000\uFFFF"
       ),
@@ -82,10 +80,10 @@ class MessageSerializerTest {
       "",
       "äẞ\u0000\uFFFF"
     )
-    val other = roundTrip(MessageSerializer, value, features = QuasselFeatures.empty())
+    val other = roundTrip(MessageSerializer, value, features = SerializationContext())
     assertEquals(value, other)
     // @formatter:off
-    assertEquals(value, deserialize(MessageSerializer, byteArrayOf(127, -1, -1, -1, 90, -33, -109, -106, 0, 7, -1, -1, -113, 127, -1, -1, -1, 127, -1, -1, -1, 0, 15, 127, -1, -1, -1, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65), features = QuasselFeatures.empty()))
+    assertEquals(value, deserialize(MessageSerializer, byteArrayOf(127, -1, -1, -1, 90, -33, -109, -106, 0, 7, -1, -1, -113, 127, -1, -1, -1, 127, -1, -1, -1, 0, 15, 127, -1, -1, -1, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65), features = SerializationContext()))
     // @formatter:on
   }
 
@@ -94,12 +92,12 @@ class MessageSerializerTest {
     val value = Message(
       MsgId(-1),
       Instant.EPOCH,
-      Message_Type.of(),
-      Message_Flag.of(),
+      Message.Type.Bitset(),
+      Message.Flag.Bitset(),
       BufferInfo(
         BufferId(-1),
         NetworkId(-1),
-        Buffer_Type.of(),
+        BufferInfo.Type.Bitset(),
         -1,
         ""
       ),
@@ -109,24 +107,32 @@ class MessageSerializerTest {
       "",
       ""
     )
-    val other = roundTrip(MessageSerializer, value, features = QuasselFeatures.all())
+    val other = roundTrip(
+      MessageSerializer, value, features = SerializationContext(
+        QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+        QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+      )
+    )
     assertEquals(value, other)
     // @formatter:off
-    assertEquals(value, deserialize(MessageSerializer, byteArrayOf(-1, -1, -1, -1, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, -1, 0, 0, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), features = QuasselFeatures.all()))
+    assertEquals(value, deserialize(MessageSerializer, byteArrayOf(-1, -1, -1, -1, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, -1, 0, 0, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), features = SerializationContext(
+      QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+      QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+    )))
     // @formatter:on
   }
 
   @Test
   fun testNormalAllFeatures() {
     val value = Message(
-      MsgId.MAX_VALUE,
+      MsgId(Long.MAX_VALUE),
       Instant.ofEpochMilli(1524601750000),
-      Message_Type.of(*Message_Type.values()),
-      Message_Flag.of(*Message_Flag.values()),
+      Message.Type.Bitset(*Message.Type.entries.toTypedArray()),
+      Message.Flag.Bitset(*Message.Flag.entries.toTypedArray()),
       BufferInfo(
-        BufferId.MAX_VALUE,
-        NetworkId.MAX_VALUE,
-        Buffer_Type.of(*Buffer_Type.validValues),
+        BufferId(Int.MAX_VALUE),
+        NetworkId(Int.MAX_VALUE),
+        BufferInfo.Type.Bitset(*BufferInfo.Type.entries.toTypedArray()),
         Int.MAX_VALUE,
         "äẞ\u0000\uFFFF"
       ),
@@ -136,24 +142,32 @@ class MessageSerializerTest {
       "äẞ\u0000\uFFFF",
       "äẞ\u0000\uFFFF"
     )
-    val other = roundTrip(MessageSerializer, value, features = QuasselFeatures.all())
+    val other = roundTrip(
+      MessageSerializer, value, features = SerializationContext(
+        QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+        QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+      )
+    )
     assertEquals(value, other)
     // @formatter:off
-    assertEquals(value, deserialize(MessageSerializer, byteArrayOf(127, -1, -1, -1, -1, -1, -1, -1, 0, 0, 1, 98, -7, 88, -127, -16, 0, 7, -1, -1, -113, 127, -1, -1, -1, 127, -1, -1, -1, 0, 15, 127, -1, -1, -1, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65), features = QuasselFeatures.all()))
+    assertEquals(value, deserialize(MessageSerializer, byteArrayOf(127, -1, -1, -1, -1, -1, -1, -1, 0, 0, 1, 98, -7, 88, -127, -16, 0, 7, -1, -1, -113, 127, -1, -1, -1, 127, -1, -1, -1, 0, 15, 127, -1, -1, -1, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65), features = SerializationContext(
+      QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+      QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+    )))
     // @formatter:on
   }
 
   @Test
   fun testExtremeAllFeatures() {
     val value = Message(
-      MsgId.MAX_VALUE,
+      MsgId(Long.MAX_VALUE),
       Instant.ofEpochMilli(Int.MAX_VALUE * 10000L),
-      Message_Type.of(*Message_Type.values()),
-      Message_Flag.of(*Message_Flag.values()),
+      Message.Type.Bitset(*Message.Type.entries.toTypedArray()),
+      Message.Flag.Bitset(*Message.Flag.entries.toTypedArray()),
       BufferInfo(
-        BufferId.MAX_VALUE,
-        NetworkId.MAX_VALUE,
-        Buffer_Type.of(*Buffer_Type.validValues),
+        BufferId(Int.MAX_VALUE),
+        NetworkId(Int.MAX_VALUE),
+        BufferInfo.Type.Bitset(*BufferInfo.Type.entries.toTypedArray()),
         Int.MAX_VALUE,
         "äẞ\u0000\uFFFF"
       ),
@@ -163,10 +177,18 @@ class MessageSerializerTest {
       "äẞ\u0000\uFFFF",
       "äẞ\u0000\uFFFF"
     )
-    val other = roundTrip(MessageSerializer, value, features = QuasselFeatures.all())
+    val other = roundTrip(
+      MessageSerializer, value, features = SerializationContext(
+        QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+        QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+      )
+    )
     assertEquals(value, other)
     // @formatter:off
-    assertEquals(value, deserialize(MessageSerializer, byteArrayOf(127, -1, -1, -1, -1, -1, -1, -1, 0, 0, 19, -121, -1, -1, -40, -16, 0, 7, -1, -1, -113, 127, -1, -1, -1, 127, -1, -1, -1, 0, 15, 127, -1, -1, -1, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65), features = QuasselFeatures.all()))
+    assertEquals(value, deserialize(MessageSerializer, byteArrayOf(127, -1, -1, -1, -1, -1, -1, -1, 0, 0, 19, -121, -1, -1, -40, -16, 0, 7, -1, -1, -113, 127, -1, -1, -1, 127, -1, -1, -1, 0, 15, 127, -1, -1, -1, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65, 0, 0, 0, 9, -61, -92, -31, -70, -98, 0, -17, -65, -65), features = SerializationContext(
+      QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+      QuasselFeature.Legacy.entries.toSet() + QuasselFeature.Extended.entries.toSet(),
+    )))
     // @formatter:on
   }
 }

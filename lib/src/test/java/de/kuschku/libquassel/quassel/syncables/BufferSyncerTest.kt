@@ -19,9 +19,9 @@
 
 package de.kuschku.libquassel.quassel.syncables
 
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.Message_Type
-import de.kuschku.libquassel.protocol.MsgId
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.Message
+import de.justjanne.libquassel.protocol.model.MsgId
 import de.kuschku.libquassel.protocol.primitive.serializer.VariantMapSerializer
 import de.kuschku.libquassel.session.ISession
 import de.kuschku.libquassel.util.roundTrip
@@ -44,10 +44,10 @@ class BufferSyncerTest {
       Pair(BufferId(4), MsgId(29))
     ))
     original.setActivities(listOf(
-      Pair(BufferId(1), Message_Type.of(Message_Type.Plain)),
-      Pair(BufferId(2), Message_Type.of(Message_Type.Notice)),
-      Pair(BufferId(3), Message_Type.of(Message_Type.Action)),
-      Pair(BufferId(4), Message_Type.of(Message_Type.Error))
+      Pair(BufferId(1), Message.Type.Bitset(Message.Type.Plain)),
+      Pair(BufferId(2), Message.Type.Bitset(Message.Type.Notice)),
+      Pair(BufferId(3), Message.Type.Bitset(Message.Type.Action)),
+      Pair(BufferId(4), Message.Type.Bitset(Message.Type.Error))
     ))
     original.setHighlightCounts(listOf(
       Pair(BufferId(1), 36),
@@ -80,10 +80,10 @@ class BufferSyncerTest {
       Pair(BufferId(4), MsgId(29))
     ))
     original.setActivities(listOf(
-      Pair(BufferId(1), Message_Type.of(Message_Type.Plain)),
-      Pair(BufferId(2), Message_Type.of(Message_Type.Notice)),
-      Pair(BufferId(3), Message_Type.of(Message_Type.Action)),
-      Pair(BufferId(4), Message_Type.of(Message_Type.Error))
+      Pair(BufferId(1), Message.Type.Bitset(Message.Type.Plain)),
+      Pair(BufferId(2), Message.Type.Bitset(Message.Type.Notice)),
+      Pair(BufferId(3), Message.Type.Bitset(Message.Type.Action)),
+      Pair(BufferId(4), Message.Type.Bitset(Message.Type.Error))
     ))
     original.setHighlightCounts(listOf(
       Pair(BufferId(1), 36),

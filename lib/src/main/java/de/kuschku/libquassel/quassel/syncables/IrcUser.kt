@@ -20,8 +20,13 @@
 
 package de.kuschku.libquassel.quassel.syncables
 
-import de.kuschku.libquassel.protocol.*
-import de.kuschku.libquassel.quassel.ExtendedFeature
+import de.justjanne.libquassel.protocol.model.QuasselFeature
+import de.kuschku.libquassel.protocol.QVariant
+import de.kuschku.libquassel.protocol.QVariantList
+import de.kuschku.libquassel.protocol.QVariantMap
+import de.kuschku.libquassel.protocol.QVariant_
+import de.kuschku.libquassel.protocol.QtType
+import de.kuschku.libquassel.protocol.valueOr
 import de.kuschku.libquassel.quassel.syncables.interfaces.IIrcUser
 import de.kuschku.libquassel.session.SignalProxy
 import de.kuschku.libquassel.util.irc.HostmaskHelper
@@ -199,8 +204,7 @@ class IrcUser(
   }
 
   override fun setLastAwayMessage(lastAwayMessage: Int) {
-    if (lastAwayMessage > lastAwayMessage() &&
-        !(proxy.features.negotiated hasFeature ExtendedFeature.LongTime)) {
+    if (lastAwayMessage > lastAwayMessage() && QuasselFeature.Extended.LongTime !in proxy.features.features) {
       _lastAwayMessageTime = Instant.ofEpochSecond(lastAwayMessage.toLong())
     }
   }

@@ -27,16 +27,20 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import de.kuschku.libquassel.protocol.*
-import de.kuschku.libquassel.quassel.BufferInfo
-import de.kuschku.libquassel.util.flag.hasFlag
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.util.helper.safeValue
 import de.kuschku.quasseldroid.R
 import de.kuschku.quasseldroid.databinding.WidgetBufferAwayBinding
 import de.kuschku.quasseldroid.databinding.WidgetBufferBinding
 import de.kuschku.quasseldroid.databinding.WidgetNetworkBinding
 import de.kuschku.quasseldroid.settings.MessageSettings
-import de.kuschku.quasseldroid.util.helper.*
+import de.kuschku.quasseldroid.util.helper.getVectorDrawableCompat
+import de.kuschku.quasseldroid.util.helper.loadAvatars
+import de.kuschku.quasseldroid.util.helper.styledAttributes
+import de.kuschku.quasseldroid.util.helper.tint
+import de.kuschku.quasseldroid.util.helper.visibleIf
 import de.kuschku.quasseldroid.util.lists.ListAdapter
 import de.kuschku.quasseldroid.util.ui.fastscroll.views.FastScrollRecyclerView
 import de.kuschku.quasseldroid.viewmodel.data.BufferListItem
@@ -88,19 +92,20 @@ class BufferListAdapter(
   }
 
   fun unselectAll() {
-    selectedBuffer.onNext(BufferId.MAX_VALUE)
+    selectedBuffer.onNext(BufferId(Int.MAX_VALUE))
   }
 
   override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): BufferViewHolder {
     val viewType = ViewType(viewType.toUInt())
-    return when (viewType.bufferType?.enabledValues()?.firstOrNull()) {
-      BufferInfo.Type.ChannelBuffer -> BufferViewHolder.ChannelBuffer(
+    return when (viewType.bufferType?.firstOrNull()) {
+      BufferInfo.Type.Channel -> BufferViewHolder.ChannelBuffer(
         WidgetBufferBinding.inflate(LayoutInflater.from(parent.context), parent, false),
         clickListener = clickListener,
         longClickListener = longClickListener,
         dragListener = dragListener
       )
-      BufferInfo.Type.QueryBuffer   -> if (viewType.bufferStatus == BufferStatus.AWAY) {
+
+      BufferInfo.Type.Query -> if (viewType.bufferStatus == BufferStatus.AWAY) {
         BufferViewHolder.QueryAwayBuffer(
           WidgetBufferAwayBinding.inflate(
             LayoutInflater.from(parent.context), parent, false
@@ -119,13 +124,15 @@ class BufferListAdapter(
           dragListener = dragListener
         )
       }
-      BufferInfo.Type.GroupBuffer   -> BufferViewHolder.GroupBuffer(
+
+      BufferInfo.Type.Group -> BufferViewHolder.GroupBuffer(
         WidgetBufferBinding.inflate(LayoutInflater.from(parent.context), parent, false),
         clickListener = clickListener,
         longClickListener = longClickListener,
         dragListener = dragListener
       )
-      BufferInfo.Type.StatusBuffer  -> BufferViewHolder.StatusBuffer(
+
+      BufferInfo.Type.Status -> BufferViewHolder.StatusBuffer(
         WidgetNetworkBinding.inflate(LayoutInflater.from(parent.context), parent, false),
         clickListener = clickListener,
         longClickListener = longClickListener,
@@ -141,7 +148,7 @@ class BufferListAdapter(
 
   data class ViewType(
     val bufferStatus: BufferStatus?,
-    val bufferType: Buffer_Types?
+    val bufferType: BufferInfo.Type.Bitset?
   ) {
     constructor(item: BufferListItem) : this(
       bufferStatus = item.props.bufferStatus,
@@ -150,12 +157,12 @@ class BufferListAdapter(
 
     constructor(viewType: UInt) : this(
       bufferStatus = BufferStatus.of(viewType.shr(16).and(0xFFu).toUByte()),
-      bufferType = Buffer_Type.of(viewType.and(0xFFFFu).toUShort())
+      bufferType = BufferInfo.Type.Bitset(viewType.and(0xFFFFu).toShort())
     )
 
     fun compute(): UInt {
       val bufferStatusValue = bufferStatus?.value ?: 0xFFu
-      val bufferTypeValue = bufferType?.value ?: 0xFFu
+      val bufferTypeValue = bufferType?.value?.toUInt() ?: 0xFFu
       return bufferStatusValue.toUInt().shl(16) +
              bufferTypeValue
     }
@@ -223,9 +230,9 @@ class BufferListAdapter(
 
         binding.name.setTextColor(
           when {
-            item.props.bufferActivity.hasFlag(Buffer_Activity.Highlight)     -> highlight
-            item.props.bufferActivity.hasFlag(Buffer_Activity.NewMessage)    -> message
-            item.props.bufferActivity.hasFlag(Buffer_Activity.OtherActivity) -> activity
+            item.props.bufferActivity.contains(BufferInfo.Activity.Highlight) -> highlight
+            item.props.bufferActivity.contains(BufferInfo.Activity.Message) -> message
+            item.props.bufferActivity.contains(BufferInfo.Activity.Other) -> activity
             else                                                             -> none
           }
         )
@@ -308,9 +315,9 @@ class BufferListAdapter(
 
         binding.name.setTextColor(
           when {
-            item.props.bufferActivity.hasFlag(Buffer_Activity.Highlight)     -> highlight
-            item.props.bufferActivity.hasFlag(Buffer_Activity.NewMessage)    -> message
-            item.props.bufferActivity.hasFlag(Buffer_Activity.OtherActivity) -> activity
+            item.props.bufferActivity.contains(BufferInfo.Activity.Highlight) -> highlight
+            item.props.bufferActivity.contains(BufferInfo.Activity.Message) -> message
+            item.props.bufferActivity.contains(BufferInfo.Activity.Other) -> activity
             else                                                             -> none
           }
         )
@@ -386,9 +393,9 @@ class BufferListAdapter(
 
         binding.name.setTextColor(
           when {
-            item.props.bufferActivity.hasFlag(Buffer_Activity.Highlight)     -> highlight
-            item.props.bufferActivity.hasFlag(Buffer_Activity.NewMessage)    -> message
-            item.props.bufferActivity.hasFlag(Buffer_Activity.OtherActivity) -> activity
+            item.props.bufferActivity.contains(BufferInfo.Activity.Highlight) -> highlight
+            item.props.bufferActivity.contains(BufferInfo.Activity.Message) -> message
+            item.props.bufferActivity.contains(BufferInfo.Activity.Other) -> activity
             else                                                             -> none
           }
         )
@@ -459,9 +466,9 @@ class BufferListAdapter(
 
         binding.name.setTextColor(
           when {
-            item.props.bufferActivity.hasFlag(Buffer_Activity.Highlight)     -> highlight
-            item.props.bufferActivity.hasFlag(Buffer_Activity.NewMessage)    -> message
-            item.props.bufferActivity.hasFlag(Buffer_Activity.OtherActivity) -> activity
+            item.props.bufferActivity.contains(BufferInfo.Activity.Highlight) -> highlight
+            item.props.bufferActivity.contains(BufferInfo.Activity.Message) -> message
+            item.props.bufferActivity.contains(BufferInfo.Activity.Other) -> activity
             else                                                             -> none
           }
         )
@@ -534,9 +541,9 @@ class BufferListAdapter(
 
         binding.name.setTextColor(
           when {
-            item.props.bufferActivity.hasFlag(Buffer_Activity.Highlight)     -> highlight
-            item.props.bufferActivity.hasFlag(Buffer_Activity.NewMessage)    -> message
-            item.props.bufferActivity.hasFlag(Buffer_Activity.OtherActivity) -> activity
+            item.props.bufferActivity.contains(BufferInfo.Activity.Highlight) -> highlight
+            item.props.bufferActivity.contains(BufferInfo.Activity.Message) -> message
+            item.props.bufferActivity.contains(BufferInfo.Activity.Other) -> activity
             else                                                             -> none
           }
         )

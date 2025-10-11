@@ -20,7 +20,6 @@
 package de.kuschku.quasseldroid.service
 
 import android.Manifest
-import android.annotation.TargetApi
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -31,17 +30,16 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
-import android.net.Uri
 import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.protocol.MsgId
-import de.kuschku.libquassel.util.flag.hasFlag
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.MsgId
 import de.kuschku.quasseldroid.R
 import de.kuschku.quasseldroid.settings.NotificationSettings
 import de.kuschku.quasseldroid.ui.chat.ChatActivity
@@ -69,12 +67,6 @@ class QuasseldroidNotificationManager @Inject constructor(private val context: C
   }
 
   fun init() {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-      prepareChannels()
-  }
-
-  @TargetApi(Build.VERSION_CODES.O)
-  private fun prepareChannels() {
     val notificationManager =
       context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     notificationManager.createNotificationChannels(
@@ -110,10 +102,9 @@ class QuasseldroidNotificationManager @Inject constructor(private val context: C
   }
 
   private fun bitmapFromDrawable(drawable: Drawable): Bitmap {
-    val bitmap = Bitmap.createBitmap(
+    val bitmap = createBitmap(
       context.resources.getDimensionPixelSize(R.dimen.notification_avatar_width),
-      context.resources.getDimensionPixelSize(R.dimen.notification_avatar_height),
-      Bitmap.Config.ARGB_8888
+      context.resources.getDimensionPixelSize(R.dimen.notification_avatar_height)
     )
 
     val canvas = Canvas(bitmap)
@@ -192,23 +183,6 @@ class QuasseldroidNotificationManager @Inject constructor(private val context: C
       .setColor(context.getColorCompat(R.color.colorPrimary))
       .setLights(context.getColorCompat(R.color.colorPrimary), 200, 200)
       .setGroup("notification-${buffer.networkName}")
-      .apply {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-          var defaults = 0
-          if (isLoud) {
-            if (!notificationSettings.sound.isEmpty()) {
-              setSound(Uri.parse(notificationSettings.sound))
-            }
-            if (notificationSettings.vibrate) {
-              defaults = defaults or NotificationCompat.DEFAULT_VIBRATE
-            }
-          }
-          if (notificationSettings.light) {
-            defaults = defaults or NotificationCompat.DEFAULT_LIGHTS
-          }
-          setDefaults(defaults)
-        }
-      }
       .setCategory(NotificationCompat.CATEGORY_MESSAGE)
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setStyle(
@@ -219,7 +193,7 @@ class QuasseldroidNotificationManager @Inject constructor(private val context: C
             .setIcon(IconCompat.createWithBitmap(bitmapFromDrawable(selfInfo.avatar)))
             .build()
         )
-          .setGroupConversation(!buffer.type.hasFlag(Buffer_Type.QueryBuffer))
+          .setGroupConversation(!buffer.type.contains(BufferInfo.Type.Query))
           .setConversationTitle(
             if (notificationSettings.networkNameInNotificationTitle) "${buffer.name} — ${buffer.networkName}"
             else buffer.name
@@ -240,21 +214,19 @@ class QuasseldroidNotificationManager @Inject constructor(private val context: C
       )
       .letIf(isConnected) {
         it.addAction(0, translatedLocale.getString(R.string.label_mark_read), markReadPendingIntent)
-          .letIf(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            it.addAction(
-              NotificationCompat.Action.Builder(
-                0,
-                translatedLocale.getString(R.string.label_reply),
-                replyPendingIntent
-              ).addRemoteInput(remoteInput)
-                .setAllowGeneratedReplies(true)
-                .build()
-            )
-          }
+          .addAction(
+            NotificationCompat.Action.Builder(
+              0,
+              translatedLocale.getString(R.string.label_reply),
+              replyPendingIntent
+            ).addRemoteInput(remoteInput)
+              .setAllowGeneratedReplies(true)
+              .build()
+          )
       }
       .setWhen(notifications.last().time.toEpochMilli())
       .apply {
-        if (buffer.type.hasFlag(Buffer_Type.QueryBuffer)) {
+        if (buffer.type.contains(BufferInfo.Type.Query)) {
           notifications.lastOrNull()?.avatar?.let {
             setLargeIcon(bitmapFromDrawable(it))
           }

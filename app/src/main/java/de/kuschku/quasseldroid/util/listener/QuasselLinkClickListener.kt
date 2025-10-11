@@ -1,7 +1,7 @@
 package de.kuschku.quasseldroid.util.listener
 
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.quasseldroid.persistence.util.AccountId
 
 class QuasselLinkClickListener(

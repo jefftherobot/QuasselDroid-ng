@@ -22,7 +22,7 @@ package de.kuschku.quasseldroid.util.irc.format.spans
 import android.text.TextPaint
 import android.text.style.ClickableSpan
 import android.view.View
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.quasseldroid.util.listener.LinkClickListener
 
 class ChannelLinkSpan(

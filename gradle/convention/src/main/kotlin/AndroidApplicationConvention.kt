@@ -48,11 +48,11 @@ class AndroidApplicationConvention : Plugin<Project> {
       }
 
       extensions.configure<ApplicationExtension> {
-          compileSdk = 35
+        compileSdk = 36
 
         defaultConfig {
-          minSdk = 21
-            targetSdk = 35
+          minSdk = 26
+          targetSdk = 36
 
           applicationId = "${rootProject.group}.${rootProject.name.lowercase(Locale.ROOT)}"
 
@@ -88,6 +88,14 @@ class AndroidApplicationConvention : Plugin<Project> {
         packaging {
           resources {
             excludes.add("/META-INF/*.md")
+            excludes.add("/META-INF/license/*.txt")
+            excludes.add("/META-INF/INDEX.LIST")
+            excludes.add("/META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+            excludes.add("/META-INF/native-image/io.netty/netty-codec-native-quic/resource-config.json")
+            excludes.add("/META-INF/native-image/io.netty/netty-codec-native-quic/reflect-config.json")
+            excludes.add("/META-INF/io.netty.versions.properties")
+            excludes.add("/META-INF/native-image/io.netty/netty-codec-native-quic/native-image.properties")
+            excludes.add("/META-INF/native-image/io.netty/netty-codec-native-quic/jni-config.json")
           }
         }
 

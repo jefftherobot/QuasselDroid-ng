@@ -16,11 +16,11 @@
  */
 package de.kuschku.libquassel.protocol.primitive.serializer
 
-import de.kuschku.libquassel.quassel.QuasselFeatures
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.util.nio.ChainedByteBuffer
 import java.nio.ByteBuffer
 
 interface Serializer<T> {
-  fun serialize(buffer: ChainedByteBuffer, data: T, features: QuasselFeatures)
-  fun deserialize(buffer: ByteBuffer, features: QuasselFeatures): T
+  fun serialize(buffer: ChainedByteBuffer, data: T, features: SerializationContext)
+  fun deserialize(buffer: ByteBuffer, features: SerializationContext): T
 }

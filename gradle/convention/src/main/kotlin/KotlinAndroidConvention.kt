@@ -64,7 +64,7 @@ class KotlinAndroidConvention : Plugin<Project> {
         targetCompatibility = JavaVersion.VERSION_11
 
         toolchain {
-          languageVersion.set(JavaLanguageVersion.of(17))
+          languageVersion.set(JavaLanguageVersion.of(21))
         }
       }
     }

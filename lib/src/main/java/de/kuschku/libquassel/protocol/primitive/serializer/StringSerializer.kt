@@ -20,7 +20,7 @@
 
 package de.kuschku.libquassel.protocol.primitive.serializer
 
-import de.kuschku.libquassel.quassel.QuasselFeatures
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.util.helper.hexDump
 import de.kuschku.libquassel.util.nio.ChainedByteBuffer
 import java.nio.ByteBuffer
@@ -62,7 +62,7 @@ abstract class StringSerializer(
   private inline fun encoder() = encoder.getOrSet(charset::newEncoder)
   private inline fun decoder() = decoder.getOrSet(charset::newDecoder)
 
-  override fun serialize(buffer: ChainedByteBuffer, data: String?, features: QuasselFeatures) =
+  override fun serialize(buffer: ChainedByteBuffer, data: String?, features: SerializationContext) =
     try {
       if (data == null) {
         IntSerializer.serialize(buffer, -1, features)
@@ -118,7 +118,7 @@ abstract class StringSerializer(
     throw RuntimeException(e)
   }
 
-  override fun deserialize(buffer: ByteBuffer, features: QuasselFeatures): String? = try {
+  override fun deserialize(buffer: ByteBuffer, features: SerializationContext): String? = try {
     val len = IntSerializer.deserialize(buffer, features)
     if (len == -1) {
       null

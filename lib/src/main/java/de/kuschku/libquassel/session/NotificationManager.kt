@@ -19,12 +19,12 @@
 
 package de.kuschku.libquassel.session
 
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.Message
-import de.kuschku.libquassel.protocol.MsgId
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.Message
+import de.justjanne.libquassel.protocol.model.MsgId
 
 interface NotificationManager {
   fun init(session: ISession)
   fun processMessages(session: ISession, show: Boolean, vararg messages: Message)
-  fun clear(buffer: BufferId, lastRead: MsgId = MsgId.MAX_VALUE)
+  fun clear(buffer: BufferId, lastRead: MsgId = MsgId(Long.MAX_VALUE))
 }

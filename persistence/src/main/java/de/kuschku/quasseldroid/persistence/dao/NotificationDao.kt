@@ -24,10 +24,8 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.BufferId_Type
-import de.kuschku.libquassel.protocol.MsgId
-import de.kuschku.libquassel.protocol.MsgId_Type
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.MsgId
 import de.kuschku.quasseldroid.persistence.models.NotificationData
 
 @Dao
@@ -36,25 +34,25 @@ interface NotificationDao {
   fun save(vararg entities: NotificationData)
 
   @Query("SELECT DISTINCT bufferId FROM notification")
-  fun _buffers(): List<BufferId_Type>
+  fun _buffers(): List<Int>
 
   @Query("SELECT * FROM notification WHERE hidden = 0 ORDER BY time ASC")
   fun all(): List<NotificationData>
 
   @Query("SELECT * FROM notification WHERE bufferId = :bufferId AND hidden = 0 ORDER BY time ASC")
-  fun _all(bufferId: BufferId_Type): List<NotificationData>
+  fun _all(bufferId: Int): List<NotificationData>
 
   @Query("UPDATE notification SET hidden = 1 WHERE bufferId = :bufferId AND messageId <= :messageId")
-  fun _markHidden(bufferId: BufferId_Type, messageId: MsgId_Type)
+  fun _markHidden(bufferId: Int, messageId: Long)
 
   @Query("UPDATE notification SET hidden = 1 WHERE bufferId = :bufferId AND flag & 2 = 0")
-  fun _markHiddenNormal(bufferId: BufferId_Type)
+  fun _markHiddenNormal(bufferId: Int)
 
   @Query("DELETE FROM notification WHERE bufferId = :bufferId AND messageId <= :messageId")
-  fun _markRead(bufferId: BufferId_Type, messageId: MsgId_Type)
+  fun _markRead(bufferId: Int, messageId: Long)
 
   @Query("DELETE FROM notification WHERE bufferId = :bufferId AND flag & 2 = 0")
-  fun _markReadNormal(bufferId: BufferId_Type)
+  fun _markReadNormal(bufferId: Int)
 
   @Query("DELETE FROM notification")
   fun clear()

@@ -19,12 +19,11 @@
 
 package de.kuschku.quasseldroid.util
 
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.Buffer_Types
+import de.justjanne.libquassel.protocol.model.BufferId
 
 data class NotificationBuffer(
   val id: BufferId,
-  val type: Buffer_Types,
+  val type: de.justjanne.libquassel.protocol.model.BufferInfo.Type.Bitset,
   val name: String,
   val networkName: String
 )

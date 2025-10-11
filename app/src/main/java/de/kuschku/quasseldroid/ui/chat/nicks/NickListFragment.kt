@@ -31,9 +31,8 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.ListPreloader
 import com.bumptech.glide.integration.recyclerview.RecyclerViewPreloader
 import com.bumptech.glide.util.FixedPreloadSizeProvider
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.protocol.NetworkId
-import de.kuschku.libquassel.quassel.BufferInfo
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.util.helper.value
 import de.kuschku.libquassel.util.irc.IrcCaseMappers
 import de.kuschku.libquassel.util.irc.SenderColorUtil
@@ -200,7 +199,7 @@ class NickListFragment : ServiceBoundFragment() {
         bufferId = bufferSyncer.find(
           bufferName = nick,
           networkId = networkId,
-          type = Buffer_Type.of(Buffer_Type.QueryBuffer)
+          type = BufferInfo.Type.Bitset(BufferInfo.Type.Query)
         )?.let(BufferInfo::bufferId),
         hostmask = nick,
         networkId = networkId

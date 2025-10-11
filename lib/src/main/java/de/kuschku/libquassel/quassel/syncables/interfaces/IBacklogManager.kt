@@ -22,11 +22,11 @@ package de.kuschku.libquassel.quassel.syncables.interfaces
 import de.justjanne.libquassel.annotations.ProtocolSide
 import de.justjanne.libquassel.annotations.SyncedCall
 import de.justjanne.libquassel.annotations.SyncedObject
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.MsgId
-import de.kuschku.libquassel.protocol.QuasselType
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.MsgId
 import de.kuschku.libquassel.protocol.QVariantList
 import de.kuschku.libquassel.protocol.QtType
+import de.kuschku.libquassel.protocol.QuasselType
 import de.kuschku.libquassel.protocol.qVariant
 
 @SyncedObject(name = "BacklogManager")

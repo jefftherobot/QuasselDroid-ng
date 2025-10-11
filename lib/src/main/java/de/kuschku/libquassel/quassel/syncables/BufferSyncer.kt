@@ -19,14 +19,23 @@
 
 package de.kuschku.libquassel.quassel.syncables
 
-import de.kuschku.libquassel.protocol.*
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.Message
+import de.justjanne.libquassel.protocol.model.MsgId
+import de.justjanne.libquassel.protocol.model.NetworkId
+import de.kuschku.libquassel.protocol.QVariant
+import de.kuschku.libquassel.protocol.QVariantList
+import de.kuschku.libquassel.protocol.QVariantMap
+import de.kuschku.libquassel.protocol.QVariant_
 import de.kuschku.libquassel.protocol.QtType
-import de.kuschku.libquassel.quassel.BufferInfo
+import de.kuschku.libquassel.protocol.QuasselType
+import de.kuschku.libquassel.protocol.value
+import de.kuschku.libquassel.protocol.valueOr
 import de.kuschku.libquassel.quassel.syncables.interfaces.IBufferSyncer
 import de.kuschku.libquassel.session.ISession
 import de.kuschku.libquassel.session.NotificationManager
 import de.kuschku.libquassel.util.Optional
-import de.kuschku.libquassel.util.flag.minus
 import de.kuschku.libquassel.util.irc.IrcCaseMappers
 import io.reactivex.Observable
 import io.reactivex.subjects.BehaviorSubject
@@ -55,13 +64,13 @@ class BufferSyncer constructor(
   fun liveMarkerLines(): Observable<Map<BufferId, MsgId>> =
     live_markerLines.map { _markerLines.toMap() }
 
-  fun activity(buffer: BufferId): Message_Types =
-    _bufferActivities[buffer] ?: Message_Types.of()
+  fun activity(buffer: BufferId): Message.Type.Bitset =
+    _bufferActivities[buffer] ?: Message.Type.Bitset()
 
-  fun liveActivity(buffer: BufferId): Observable<Message_Types> =
+  fun liveActivity(buffer: BufferId): Observable<Message.Type.Bitset> =
     live_bufferActivities.map { activity(buffer) }.distinctUntilChanged()
 
-  fun liveActivities(): Observable<Map<BufferId, Message_Types>> =
+  fun liveActivities(): Observable<Map<BufferId, Message.Type.Bitset>> =
     live_bufferActivities.map { _bufferActivities.toMap() }
 
   fun highlightCount(buffer: BufferId): Int = _highlightCounts[buffer] ?: 0
@@ -108,7 +117,7 @@ class BufferSyncer constructor(
     val list: MutableList<QVariant_> = mutableListOf()
     for ((key, value) in _bufferActivities) {
       list.add(QVariant.of(key, QuasselType.BufferId))
-      list.add(QVariant.of(value.toInt(), QtType.Int))
+      list.add(QVariant.of(value.value.toInt(), QtType.Int))
     }
     return list
   }
@@ -144,12 +153,12 @@ class BufferSyncer constructor(
     setActivities((0 until data.size step 2).map {
       Pair(
         data[it].value(BufferId(0)),
-        Message_Type.of(data[it + 1].value(0))
+        Message.Type.Bitset(data[it + 1].value(0))
       )
     })
   }
 
-  fun setActivities(data: List<Pair<BufferId, Message_Types>>) {
+  fun setActivities(data: List<Pair<BufferId, Message.Type.Bitset>>) {
     for ((buffer, activity) in data) {
       setBufferActivityInternal(buffer, activity)
     }
@@ -273,16 +282,16 @@ class BufferSyncer constructor(
   }
 
   override fun setBufferActivity(buffer: BufferId, activity: Int) {
-    setBufferActivity(buffer, Message_Type.of(activity))
+    setBufferActivity(buffer, Message.Type.Bitset(activity))
   }
 
-  fun setBufferActivityInternal(buffer: BufferId, activity: Message_Types) {
-    super.setBufferActivity(buffer, activity.toInt())
+  fun setBufferActivityInternal(buffer: BufferId, activity: Message.Type.Bitset) {
+    super.setBufferActivity(buffer, activity.value)
     _bufferActivities[buffer] = activity
     live_bufferActivities.onNext(Unit)
   }
 
-  fun setBufferActivity(buffer: BufferId, activity: Message_Types) {
+  fun setBufferActivity(buffer: BufferId, activity: Message.Type.Bitset) {
     val oldActivity = activity(buffer)
     setBufferActivityInternal(buffer, activity)
     if ((activity - oldActivity).isNotEmpty()) {
@@ -302,7 +311,7 @@ class BufferSyncer constructor(
     bufferName: String? = null,
     bufferId: BufferId? = null,
     networkId: NetworkId? = null,
-    type: Buffer_Types? = null,
+    type: BufferInfo.Type.Bitset? = null,
     groupId: Int? = null
   ) = _bufferInfos.values.toList().asSequence().filter {
     bufferId == null || it.bufferId == bufferId
@@ -321,7 +330,7 @@ class BufferSyncer constructor(
     bufferName: String? = null,
     bufferId: BufferId? = null,
     networkId: NetworkId? = null,
-    type: Buffer_Types? = null,
+    type: BufferInfo.Type.Bitset? = null,
     groupId: Int? = null
   ) = liveBufferInfos().map {
     it.values.toList().asSequence().filter {
@@ -342,7 +351,7 @@ class BufferSyncer constructor(
     bufferName: String? = null,
     bufferId: BufferId? = null,
     networkId: NetworkId? = null,
-    type: Buffer_Types? = null,
+    type: BufferInfo.Type.Bitset? = null,
     groupId: Int? = null
   ) = all(bufferName, bufferId, networkId, type, groupId).firstOrNull()
 
@@ -350,7 +359,7 @@ class BufferSyncer constructor(
     bufferName: String? = null,
     bufferId: BufferId? = null,
     networkId: NetworkId? = null,
-    type: Buffer_Types? = null,
+    type: BufferInfo.Type.Bitset? = null,
     groupId: Int? = null
   ) = liveAll(bufferName, bufferId, networkId, type, groupId).map {
     Optional.ofNullable(it.firstOrNull())
@@ -366,7 +375,7 @@ class BufferSyncer constructor(
   private val _markerLines: MutableMap<BufferId, MsgId> = mutableMapOf()
   private val live_markerLines = BehaviorSubject.createDefault(Unit)
 
-  private val _bufferActivities: MutableMap<BufferId, Message_Types> = mutableMapOf()
+  private val _bufferActivities: MutableMap<BufferId, Message.Type.Bitset> = mutableMapOf()
   private val live_bufferActivities = BehaviorSubject.createDefault(Unit)
 
   private val _highlightCounts: MutableMap<BufferId, Int> = mutableMapOf()

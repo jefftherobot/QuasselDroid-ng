@@ -19,25 +19,24 @@
 
 package de.kuschku.libquassel.protocol.primitive.serializer
 
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.quassel.BufferInfo
-import de.kuschku.libquassel.quassel.QuasselFeatures
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.util.nio.ChainedByteBuffer
 import java.nio.ByteBuffer
 
 object BufferInfoSerializer : Serializer<BufferInfo> {
-  override fun serialize(buffer: ChainedByteBuffer, data: BufferInfo, features: QuasselFeatures) {
+  override fun serialize(buffer: ChainedByteBuffer, data: BufferInfo, features: SerializationContext) {
     BufferIdSerializer.serialize(buffer, data.bufferId, features)
     NetworkIdSerializer.serialize(buffer, data.networkId, features)
-    ShortSerializer.serialize(buffer, data.type.toShort(), features)
+    ShortSerializer.serialize(buffer, data.type.value, features)
     IntSerializer.serialize(buffer, data.groupId, features)
     StringSerializer.UTF8.serialize(buffer, data.bufferName, features)
   }
 
-  override fun deserialize(buffer: ByteBuffer, features: QuasselFeatures): BufferInfo {
+  override fun deserialize(buffer: ByteBuffer, features: SerializationContext): BufferInfo {
     val bufferId = BufferIdSerializer.deserialize(buffer, features)
     val networkId = NetworkIdSerializer.deserialize(buffer, features)
-    val type = Buffer_Type.of(ShortSerializer.deserialize(buffer, features))
+    val type = BufferInfo.Type.Bitset(ShortSerializer.deserialize(buffer, features))
     val groupId = IntSerializer.deserialize(buffer, features)
     val bufferName = StringSerializer.UTF8.deserialize(buffer, features)
     return BufferInfo(

@@ -19,8 +19,8 @@
 
 package de.kuschku.libquassel.quassel.syncables
 
-import de.kuschku.libquassel.protocol.IdentityId
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.IdentityId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.protocol.primitive.serializer.VariantMapSerializer
 import de.kuschku.libquassel.quassel.syncables.interfaces.INetwork
 import de.kuschku.libquassel.session.SignalProxy
@@ -50,7 +50,7 @@ class NetworkTest {
         sslVerify = randomBoolean(),
         sslVersion = randomInt(),
         useProxy = randomBoolean(),
-        proxyType = randomOf(*INetwork.ProxyType.values()).value,
+        proxyType = randomOf(*INetwork.ProxyType.entries.toTypedArray()).value,
         proxyHost = randomString(),
         proxyPort = randomUInt(),
         proxyUser = randomString(),
@@ -177,7 +177,7 @@ class NetworkTest {
         sslVerify = randomBoolean(),
         sslVersion = randomInt(),
         useProxy = randomBoolean(),
-        proxyType = randomOf(*INetwork.ProxyType.values()).value,
+        proxyType = randomOf(*INetwork.ProxyType.entries.toTypedArray()).value,
         proxyHost = randomString(),
         proxyPort = randomUInt(),
         proxyUser = randomString(),

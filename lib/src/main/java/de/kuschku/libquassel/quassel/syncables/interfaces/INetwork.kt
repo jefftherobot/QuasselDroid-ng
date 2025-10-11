@@ -22,8 +22,10 @@ package de.kuschku.libquassel.quassel.syncables.interfaces
 import de.justjanne.libquassel.annotations.ProtocolSide
 import de.justjanne.libquassel.annotations.SyncedCall
 import de.justjanne.libquassel.annotations.SyncedObject
-import de.kuschku.libquassel.protocol.IdentityId
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.flags.UIntBitset
+import de.justjanne.libquassel.protocol.flags.UIntFlag
+import de.justjanne.libquassel.protocol.model.IdentityId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.protocol.QStringList
 import de.kuschku.libquassel.protocol.QVariant
 import de.kuschku.libquassel.protocol.QVariantList
@@ -35,8 +37,6 @@ import de.kuschku.libquassel.protocol.primitive.serializer.StringSerializer
 import de.kuschku.libquassel.protocol.qVariant
 import de.kuschku.libquassel.protocol.value
 import de.kuschku.libquassel.protocol.valueOrThrow
-import de.kuschku.libquassel.util.flag.Flag
-import de.kuschku.libquassel.util.flag.Flags
 import de.kuschku.libquassel.util.helper.serializeString
 import java.io.Serializable
 import java.nio.ByteBuffer
@@ -458,21 +458,25 @@ interface INetwork : ISyncableObject {
    * {@see http://www.irc.org/tech_docs/005.html}
    * {@see http://www.irc.org/tech_docs/draft-brocklesby-irc-isupport-03.txt}
    */
-  enum class ChannelModeType(override val bit: UInt) :
-    Flag<ChannelModeType> {
-    NOT_A_CHANMODE(0x00u),
+  enum class ChannelModeType(override val value: UInt) : UIntFlag<ChannelModeType> {
     A_CHANMODE(0x01u),
     B_CHANMODE(0x02u),
     C_CHANMODE(0x04u),
     D_CHANMODE(0x08u);
 
-    companion object : Flags.Factory<ChannelModeType> {
-      override val NONE = of()
-      val validValues = values().filter { it.bit != 0u }.toTypedArray()
-      override fun of(bit: Int) = Flags.of<ChannelModeType>(bit)
-      override fun of(bit: UInt) = Flags.of<ChannelModeType>(bit)
-      override fun of(vararg flags: ChannelModeType) = Flags.of(*flags)
-      override fun of(flags: Iterable<ChannelModeType>) = Flags.of(flags)
+    @JvmInline
+    value class Bitset(override val value: UInt) : UIntBitset<ChannelModeType> {
+      constructor(vararg features: ChannelModeType) : this(features.asIterable())
+
+      constructor(features: Iterable<ChannelModeType>) :
+        this(features.fold(0u) { a, b -> a or b.value })
+
+      override fun iterator(): Iterator<ChannelModeType> =
+        entries.asSequence().filter { contains(it) }.iterator()
+
+      override fun toString(): String {
+        return "Network.ChannelModeType.Bitset(${iterator().asSequence().joinToString(", ")})"
+      }
     }
   }
 

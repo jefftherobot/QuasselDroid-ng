@@ -31,7 +31,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import de.kuschku.libquassel.protocol.BufferId
+import de.justjanne.libquassel.protocol.model.BufferId
 import de.kuschku.libquassel.util.helper.combineLatest
 import de.kuschku.libquassel.util.helper.safeValue
 import de.kuschku.libquassel.util.helper.value
@@ -200,10 +200,10 @@ class ArchiveFragment : ServiceBoundFragment() {
 
   private fun toggleSelection(buffer: BufferId): Boolean {
     val next =
-      if (modelHelper.archive.selectedBufferId.safeValue == buffer) BufferId.MAX_VALUE
+      if (modelHelper.archive.selectedBufferId.safeValue == buffer) BufferId(Int.MAX_VALUE)
       else buffer
     modelHelper.archive.selectedBufferId.onNext(next)
-    return next != BufferId.MAX_VALUE
+    return next != BufferId(Int.MAX_VALUE)
   }
 
   private fun clickListener(bufferId: BufferId) {

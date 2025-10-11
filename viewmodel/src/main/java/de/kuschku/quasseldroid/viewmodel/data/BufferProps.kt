@@ -20,9 +20,8 @@
 package de.kuschku.quasseldroid.viewmodel.data
 
 import android.graphics.drawable.Drawable
-import de.kuschku.libquassel.protocol.Buffer_Activities
-import de.kuschku.libquassel.protocol.Message_Types
-import de.kuschku.libquassel.quassel.BufferInfo
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.Message
 import de.kuschku.libquassel.quassel.syncables.IrcUser
 import de.kuschku.libquassel.quassel.syncables.interfaces.INetwork
 
@@ -32,11 +31,9 @@ data class BufferProps(
   val networkConnectionState: INetwork.ConnectionState,
   val bufferStatus: BufferStatus,
   val description: CharSequence,
-  val activity: Message_Types,
+  val activity: Message.Type.Bitset,
   val highlights: Int = 0,
-  val bufferActivity: Buffer_Activities = BufferInfo.Activity.of(
-    BufferInfo.Activity.NoActivity
-  ),
+  val bufferActivity: BufferInfo.Activity.Bitset = BufferInfo.Activity.Bitset(),
   val name: CharSequence = "",
   val ircUser: IrcUser? = null,
   val avatarUrls: List<Avatar> = emptyList(),

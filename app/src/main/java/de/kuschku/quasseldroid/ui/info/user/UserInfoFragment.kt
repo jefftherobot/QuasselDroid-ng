@@ -21,8 +21,6 @@ package de.kuschku.quasseldroid.ui.info.user
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.text.SpannableString
 import android.view.LayoutInflater
@@ -33,19 +31,22 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.net.toUri
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.protocol.Message_Type
-import de.kuschku.libquassel.protocol.NetworkId
-import de.kuschku.libquassel.quassel.BufferInfo
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.quassel.syncables.IrcChannel
 import de.kuschku.libquassel.quassel.syncables.IrcUser
 import de.kuschku.libquassel.session.ISession
 import de.kuschku.libquassel.util.Optional
-import de.kuschku.libquassel.util.helper.*
+import de.kuschku.libquassel.util.helper.combineLatest
+import de.kuschku.libquassel.util.helper.invoke
+import de.kuschku.libquassel.util.helper.nullIf
+import de.kuschku.libquassel.util.helper.safeSwitchMap
+import de.kuschku.libquassel.util.helper.value
 import de.kuschku.libquassel.util.irc.HostmaskHelper
 import de.kuschku.libquassel.util.irc.IrcCaseMappers
 import de.kuschku.quasseldroid.R
@@ -58,7 +59,13 @@ import de.kuschku.quasseldroid.util.avatars.AvatarHelper
 import de.kuschku.quasseldroid.util.avatars.MatrixApi
 import de.kuschku.quasseldroid.util.avatars.MatrixAvatarInfo
 import de.kuschku.quasseldroid.util.avatars.MatrixAvatarResponse
-import de.kuschku.quasseldroid.util.helper.*
+import de.kuschku.quasseldroid.util.helper.getVectorDrawableCompat
+import de.kuschku.quasseldroid.util.helper.loadAvatars
+import de.kuschku.quasseldroid.util.helper.retint
+import de.kuschku.quasseldroid.util.helper.setTooltip
+import de.kuschku.quasseldroid.util.helper.styledAttributes
+import de.kuschku.quasseldroid.util.helper.toLiveData
+import de.kuschku.quasseldroid.util.helper.visibleIf
 import de.kuschku.quasseldroid.util.irc.format.ContentFormatter
 import de.kuschku.quasseldroid.util.irc.format.IrcFormatDeserializer
 import de.kuschku.quasseldroid.util.irc.format.spans.IrcItalicSpan
@@ -73,7 +80,6 @@ import de.kuschku.quasseldroid.viewmodel.data.BufferProps
 import de.kuschku.quasseldroid.viewmodel.data.BufferStatus
 import de.kuschku.quasseldroid.viewmodel.helper.EditorViewModelHelper
 import io.reactivex.Observable
-import java.util.*
 import javax.inject.Inject
 
 class UserInfoFragment : ServiceBoundFragment() {
@@ -257,7 +263,7 @@ class UserInfoFragment : ServiceBoundFragment() {
                       info = info,
                       network = meta.ircUser.network().networkInfo(),
                       description = it.topic(),
-                      activity = Message_Type.of(),
+                      activity = de.justjanne.libquassel.protocol.model.Message.Type.Bitset(),
                       bufferStatus = bufferStatus,
                       networkConnectionState = meta.ircUser.network().connectionState(),
                       fallbackDrawable = fallbackDrawable
@@ -285,7 +291,7 @@ class UserInfoFragment : ServiceBoundFragment() {
 
       currentBufferInfo = live.info
       currentIrcUser = user.ircUser
-      actionShortcut.visibleIf(currentBufferInfo != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+      actionShortcut.visibleIf(currentBufferInfo != null)
       avatar.post {
         avatar.visibility = View.GONE
         actualUrl = null
@@ -305,7 +311,7 @@ class UserInfoFragment : ServiceBoundFragment() {
                   ?.let<MatrixAvatarResponse, Unit> {
                     it.avatarUrl?.let {
                       val avatarInfo = MatrixAvatarInfo(it, model.size)
-                      val url = Uri.parse(avatarInfo.avatarUrl)
+                      val url = avatarInfo.avatarUrl.toUri()
 
                       val imageUrl = matrixApi.avatarImage(
                         server = url.host ?: "",
@@ -359,7 +365,7 @@ class UserInfoFragment : ServiceBoundFragment() {
           val info = session.bufferSyncer.find(
             bufferName = user.nick,
             networkId = user.networkId,
-            type = Buffer_Type.of(Buffer_Type.QueryBuffer)
+            type = BufferInfo.Type.Bitset(BufferInfo.Type.Query)
           )
 
           if (info != null) {
@@ -381,7 +387,7 @@ class UserInfoFragment : ServiceBoundFragment() {
 
             session.bufferSyncer.find(
               networkId = user.networkId,
-              type = Buffer_Type.of(Buffer_Type.StatusBuffer)
+              type = BufferInfo.Type.Bitset(BufferInfo.Type.Status)
             )?.let { statusInfo ->
               session.rpcHandler.sendInput(statusInfo, "/query ${user.nick}")
             }
@@ -444,7 +450,7 @@ class UserInfoFragment : ServiceBoundFragment() {
           it.orNull()?.let { session ->
             session.bufferSyncer.find(
               networkId = user.networkId,
-              type = Buffer_Type.of(Buffer_Type.StatusBuffer)
+              type = BufferInfo.Type.Bitset(BufferInfo.Type.Status)
             )?.let { statusInfo ->
               session.rpcHandler.sendInput(statusInfo, "/whois ${user.nick} ${user.nick}")
             }
@@ -470,7 +476,7 @@ class UserInfoFragment : ServiceBoundFragment() {
     avatar.setOnClickListener {
       actualUrl?.let {
         context?.startActivity(Intent(Intent.ACTION_VIEW).apply {
-          data = Uri.parse(it)
+          data = it.toUri()
         })
       }
     }

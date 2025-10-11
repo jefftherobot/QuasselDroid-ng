@@ -19,9 +19,8 @@
 
 package de.kuschku.libquassel.quassel.syncables
 
-import de.kuschku.libquassel.protocol.Buffer_Activity
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.protocol.primitive.serializer.VariantMapSerializer
 import de.kuschku.libquassel.session.SignalProxy
 import de.kuschku.libquassel.util.randomBoolean
@@ -42,9 +41,13 @@ class BufferViewConfigTest {
     original.setHideInactiveNetworks(randomBoolean())
     original.setHideInactiveNetworks(randomBoolean())
     original.setDisableDecoration(randomBoolean())
-    original.setAllowedBufferTypes(Buffer_Type.of(randomOf(*Buffer_Type.validValues),
-                                                  randomOf(*Buffer_Type.validValues)))
-    original.setMinimumActivity(randomOf(*Buffer_Activity.values()).toInt())
+    original.setAllowedBufferTypes(
+      BufferInfo.Type.Bitset(
+        randomOf(*BufferInfo.Type.entries.toTypedArray()),
+        randomOf(*BufferInfo.Type.entries.toTypedArray())
+      )
+    )
+    original.setMinimumActivity(randomOf(*BufferInfo.Activity.entries.toTypedArray()).value)
     original.setShowSearch(randomBoolean())
 
     val copy = original.copy()
@@ -65,9 +68,13 @@ class BufferViewConfigTest {
     original.setHideInactiveNetworks(randomBoolean())
     original.setHideInactiveNetworks(randomBoolean())
     original.setDisableDecoration(randomBoolean())
-    original.setAllowedBufferTypes(Buffer_Type.of(randomOf(*Buffer_Type.validValues),
-                                                  randomOf(*Buffer_Type.validValues)))
-    original.setMinimumActivity(randomOf(*Buffer_Activity.values()).toInt())
+    original.setAllowedBufferTypes(
+      BufferInfo.Type.Bitset(
+        randomOf(*BufferInfo.Type.entries.toTypedArray()),
+        randomOf(*BufferInfo.Type.entries.toTypedArray())
+      )
+    )
+    original.setMinimumActivity(randomOf(*BufferInfo.Activity.entries.toTypedArray()).value)
     original.setShowSearch(randomBoolean())
 
     val copy = original.copy()

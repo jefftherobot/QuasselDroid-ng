@@ -29,8 +29,8 @@ import android.widget.Button
 import android.widget.EditText
 import androidx.appcompat.widget.AppCompatSpinner
 import androidx.appcompat.widget.SwitchCompat
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.libquassel.quassel.syncables.IrcChannel
 import de.kuschku.libquassel.quassel.syncables.Network
 import de.kuschku.libquassel.util.helper.combineLatest
@@ -154,7 +154,7 @@ class ChannelCreateFragment : ServiceBoundSettingsFragment() {
       modelHelper.bufferSyncer.value?.orNull()?.let { bufferSyncer ->
         val existingBuffer = bufferSyncer.find(
           networkId = selectedNetworkId,
-          type = Buffer_Type.of(Buffer_Type.ChannelBuffer),
+          type = BufferInfo.Type.Bitset(BufferInfo.Type.Channel),
           bufferName = channelName
         )
         val existingChannel = modelHelper.networks.value?.get(selectedNetworkId)?.ircChannel(
@@ -164,7 +164,7 @@ class ChannelCreateFragment : ServiceBoundSettingsFragment() {
           if (existingChannel == null) {
             bufferSyncer.find(
               networkId = selectedNetworkId,
-              type = Buffer_Type.of(Buffer_Type.StatusBuffer)
+              type = BufferInfo.Type.Bitset(BufferInfo.Type.Status)
             )?.let { statusBuffer ->
               modelHelper.connectedSession.value?.orNull()?.rpcHandler?.apply {
                 sendInput(statusBuffer, "/join $channelName")
@@ -176,7 +176,7 @@ class ChannelCreateFragment : ServiceBoundSettingsFragment() {
         } else {
           bufferSyncer.find(
             networkId = selectedNetworkId,
-            type = Buffer_Type.of(Buffer_Type.StatusBuffer)
+            type = BufferInfo.Type.Bitset(BufferInfo.Type.Status)
           )?.let { statusBuffer ->
             modelHelper.connectedSession.value?.orNull()?.rpcHandler?.apply {
               sendInput(statusBuffer, "/join $channelName")

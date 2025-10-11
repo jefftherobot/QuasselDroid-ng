@@ -22,7 +22,7 @@ package de.kuschku.libquassel.quassel.syncables.interfaces
 import de.justjanne.libquassel.annotations.ProtocolSide
 import de.justjanne.libquassel.annotations.SyncedCall
 import de.justjanne.libquassel.annotations.SyncedObject
-import de.kuschku.libquassel.protocol.IdentityId
+import de.justjanne.libquassel.protocol.model.IdentityId
 import de.kuschku.libquassel.protocol.QStringList
 import de.kuschku.libquassel.protocol.QVariantMap
 import de.kuschku.libquassel.protocol.QtType

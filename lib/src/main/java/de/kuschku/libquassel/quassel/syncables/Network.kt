@@ -19,10 +19,25 @@
 
 package de.kuschku.libquassel.quassel.syncables
 
-import de.kuschku.libquassel.protocol.*
+import de.justjanne.libquassel.protocol.model.IdentityId
+import de.justjanne.libquassel.protocol.model.NetworkId
+import de.kuschku.libquassel.protocol.QStringList
+import de.kuschku.libquassel.protocol.QVariant
+import de.kuschku.libquassel.protocol.QVariantList
+import de.kuschku.libquassel.protocol.QVariantMap
+import de.kuschku.libquassel.protocol.QVariant_
+import de.kuschku.libquassel.protocol.QtType
+import de.kuschku.libquassel.protocol.QuasselType
 import de.kuschku.libquassel.protocol.primitive.serializer.StringSerializer
+import de.kuschku.libquassel.protocol.transpose
+import de.kuschku.libquassel.protocol.value
+import de.kuschku.libquassel.protocol.valueOr
 import de.kuschku.libquassel.quassel.syncables.interfaces.INetwork
-import de.kuschku.libquassel.quassel.syncables.interfaces.INetwork.*
+import de.kuschku.libquassel.quassel.syncables.interfaces.INetwork.ChannelModeType
+import de.kuschku.libquassel.quassel.syncables.interfaces.INetwork.ConnectionState
+import de.kuschku.libquassel.quassel.syncables.interfaces.INetwork.IrcCap
+import de.kuschku.libquassel.quassel.syncables.interfaces.INetwork.NetworkInfo
+import de.kuschku.libquassel.quassel.syncables.interfaces.INetwork.Server
 import de.kuschku.libquassel.session.SignalProxy
 import de.kuschku.libquassel.util.helper.getOr
 import de.kuschku.libquassel.util.helper.serializeString
@@ -106,20 +121,20 @@ class Network constructor(
     prefixes().elementAtOrNull(it)
   }.joinToString("")
 
-  fun channelModeType(mode: Char): ChannelModeType {
+  fun channelModeType(mode: Char): ChannelModeType? {
     if (_channelModes == null)
       determineChannelModeTypes()
     return _channelModes?.entries
              ?.filter { (_, chars) -> chars.contains(mode) }
              ?.map(Map.Entry<ChannelModeType, Set<Char>>::key)
-             ?.firstOrNull() ?: ChannelModeType.NOT_A_CHANMODE
+      ?.firstOrNull()
   }
 
   private fun determineChannelModeTypes() {
-    _channelModes = ChannelModeType.validValues
+    _channelModes = ChannelModeType.entries
       .zip(
         support("CHANMODES")
-          ?.split(',', limit = ChannelModeType.validValues.size)
+          ?.split(',', limit = ChannelModeType.entries.size)
           ?.map(String::toCharArray)
           ?.map(CharArray::toSet)
           .orEmpty()

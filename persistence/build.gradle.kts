@@ -21,6 +21,16 @@ plugins {
   id("justjanne.android.library")
 }
 
+kotlin {
+  compilerOptions {
+    freeCompilerArgs.add("-Xnested-type-aliases")
+  }
+}
+
+ksp {
+  arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 android {
   namespace = "de.kuschku.quasseldroid.persistence"
 }
@@ -34,6 +44,10 @@ dependencies {
   testImplementation(libs.androidx.room.testing)
 
   implementation(libs.androidx.paging.runtime)
+
+  implementation(libs.libquassel.protocol) {
+    exclude(group = "org.threeten", module = "threetenbp")
+  }
 
   // Utility
   implementation(libs.threetenbp) {

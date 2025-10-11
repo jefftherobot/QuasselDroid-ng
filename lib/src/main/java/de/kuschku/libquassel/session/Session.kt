@@ -19,13 +19,34 @@
 
 package de.kuschku.libquassel.session
 
-import de.kuschku.libquassel.connection.*
-import de.kuschku.libquassel.protocol.*
+import de.justjanne.libquassel.protocol.model.IdentityId
+import de.justjanne.libquassel.protocol.model.NetworkId
+import de.justjanne.libquassel.protocol.model.QuasselFeature
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
+import de.kuschku.libquassel.connection.ConnectionState
+import de.kuschku.libquassel.connection.CoreConnection
+import de.kuschku.libquassel.connection.QuasselSecurityException
+import de.kuschku.libquassel.connection.SocketAddress
+import de.kuschku.libquassel.protocol.ClientData
+import de.kuschku.libquassel.protocol.QVariantMap
 import de.kuschku.libquassel.protocol.message.HandshakeMessage
 import de.kuschku.libquassel.protocol.message.SignalProxyMessage
-import de.kuschku.libquassel.quassel.ExtendedFeature
-import de.kuschku.libquassel.quassel.QuasselFeatures
-import de.kuschku.libquassel.quassel.syncables.*
+import de.kuschku.libquassel.protocol.value
+import de.kuschku.libquassel.protocol.valueOr
+import de.kuschku.libquassel.quassel.syncables.AliasManager
+import de.kuschku.libquassel.quassel.syncables.BacklogManager
+import de.kuschku.libquassel.quassel.syncables.BufferSyncer
+import de.kuschku.libquassel.quassel.syncables.BufferViewManager
+import de.kuschku.libquassel.quassel.syncables.CertManager
+import de.kuschku.libquassel.quassel.syncables.CoreInfo
+import de.kuschku.libquassel.quassel.syncables.DccConfig
+import de.kuschku.libquassel.quassel.syncables.HighlightRuleManager
+import de.kuschku.libquassel.quassel.syncables.Identity
+import de.kuschku.libquassel.quassel.syncables.IgnoreListManager
+import de.kuschku.libquassel.quassel.syncables.IrcListHelper
+import de.kuschku.libquassel.quassel.syncables.Network
+import de.kuschku.libquassel.quassel.syncables.NetworkConfig
+import de.kuschku.libquassel.quassel.syncables.RpcHandler
 import de.kuschku.libquassel.ssl.TrustManagers
 import de.kuschku.libquassel.util.compatibility.HandlerService
 import de.kuschku.libquassel.util.compatibility.LoggingHandler.Companion.log
@@ -58,7 +79,7 @@ class Session(
 ) : ProtocolHandler(exceptionHandler), ISession {
   override val objectStorage: ObjectStorage = ObjectStorage(this)
   override val proxy: SignalProxy = this
-  override val features = Features(clientData.clientFeatures, QuasselFeatures.empty())
+  override val features = SerializationContext(clientData.clientFeatures)
 
   override val sslSession
     get() = coreConnection.sslSession
@@ -129,7 +150,7 @@ class Session(
   }
 
   override fun handle(f: HandshakeMessage.ClientInitAck): Boolean {
-    features.core = QuasselFeatures(f.coreFeatures, f.featureList)
+    features.coreFeatures = QuasselFeature.Serializer.decode(f.coreFeatures, f.featureList)
 
     if (f.coreConfigured == true) {
       login()
@@ -257,10 +278,10 @@ class Session(
       synchronize(bufferSyncer, true)
       synchronize(bufferViewManager, true)
       synchronize(coreInfo, true)
-      if (features.negotiated.hasFeature(ExtendedFeature.DccFileTransfer))
+      if (QuasselFeature.Legacy.DccFileTransfer in features.features)
         synchronize(dccConfig, true)
       synchronize(ignoreListManager, true)
-      if (features.negotiated.hasFeature(ExtendedFeature.CoreSideHighlights))
+      if (QuasselFeature.Legacy.CoreSideHighlights in features.features)
         synchronize(highlightRuleManager, true)
       synchronize(ircListHelper, true)
       synchronize(networkConfig, true)

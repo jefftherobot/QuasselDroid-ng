@@ -19,10 +19,10 @@
 
 package de.kuschku.libquassel.integration
 
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.QuasselType
+import de.justjanne.libquassel.protocol.model.BufferId
 import de.kuschku.libquassel.protocol.QVariant_
 import de.kuschku.libquassel.protocol.QtType
+import de.kuschku.libquassel.protocol.QuasselType
 import de.kuschku.libquassel.util.TestSession
 import de.kuschku.libquassel.util.setupTestSession
 import de.kuschku.libquassel.util.with

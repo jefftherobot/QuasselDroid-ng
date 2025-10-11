@@ -21,8 +21,8 @@ package de.kuschku.quasseldroid.ui.info.user
 
 import android.content.Context
 import android.content.Intent
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.NetworkId
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.quasseldroid.util.ui.settings.ServiceBoundSettingsActivity
 
 class UserInfoActivity : ServiceBoundSettingsActivity(UserInfoFragment()) {

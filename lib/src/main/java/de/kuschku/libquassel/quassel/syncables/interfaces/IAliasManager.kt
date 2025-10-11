@@ -22,10 +22,10 @@ package de.kuschku.libquassel.quassel.syncables.interfaces
 import de.justjanne.libquassel.annotations.ProtocolSide
 import de.justjanne.libquassel.annotations.SyncedCall
 import de.justjanne.libquassel.annotations.SyncedObject
+import de.justjanne.libquassel.protocol.model.BufferInfo
 import de.kuschku.libquassel.protocol.QVariantMap
 import de.kuschku.libquassel.protocol.QtType
 import de.kuschku.libquassel.protocol.qVariant
-import de.kuschku.libquassel.quassel.BufferInfo
 import java.io.Serializable
 
 @SyncedObject(name = "AliasManager")

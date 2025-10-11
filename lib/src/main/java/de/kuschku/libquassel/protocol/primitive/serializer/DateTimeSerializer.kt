@@ -19,9 +19,13 @@
 
 package de.kuschku.libquassel.protocol.primitive.serializer
 
-import de.kuschku.libquassel.quassel.QuasselFeatures
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.util.nio.ChainedByteBuffer
-import org.threeten.bp.*
+import org.threeten.bp.Instant
+import org.threeten.bp.LocalDateTime
+import org.threeten.bp.OffsetDateTime
+import org.threeten.bp.ZoneOffset
+import org.threeten.bp.ZonedDateTime
 import org.threeten.bp.temporal.ChronoField
 import org.threeten.bp.temporal.JulianFields
 import org.threeten.bp.temporal.Temporal
@@ -41,7 +45,7 @@ object DateTimeSerializer : Serializer<Temporal> {
     }
   }
 
-  override fun serialize(buffer: ChainedByteBuffer, data: Temporal, features: QuasselFeatures) {
+  override fun serialize(buffer: ChainedByteBuffer, data: Temporal, features: SerializationContext) {
     when (data) {
       is LocalDateTime  -> {
         IntSerializer.serialize(buffer, data.getLong(JulianFields.JULIAN_DAY).toInt(), features)
@@ -73,7 +77,7 @@ object DateTimeSerializer : Serializer<Temporal> {
     }
   }
 
-  override fun deserialize(buffer: ByteBuffer, features: QuasselFeatures): Temporal {
+  override fun deserialize(buffer: ByteBuffer, features: SerializationContext): Temporal {
     val julianDay = IntSerializer.deserialize(buffer, features).toLong()
     val milliOfDay = IntSerializer.deserialize(buffer, features).toLong()
     val timeSpec = TimeSpec.of(ByteSerializer.deserialize(buffer, features))

@@ -19,8 +19,8 @@
 
 package de.kuschku.libquassel.connection
 
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.protocol.primitive.serializer.Serializer
-import de.kuschku.libquassel.quassel.QuasselFeatures
 import de.kuschku.libquassel.util.compatibility.LoggingHandler.Companion.log
 import de.kuschku.libquassel.util.compatibility.LoggingHandler.LogLevel.WARN
 import de.kuschku.libquassel.util.helper.write
@@ -34,7 +34,7 @@ class MessageRunnable<T>(
   private val serializer: Serializer<T>,
   private val chainedBuffer: ChainedByteBuffer,
   private val channel: WrappedChannel?,
-  private val features: QuasselFeatures
+  private val features: SerializationContext,
 ) : () -> Unit {
   override fun invoke() {
     try {

@@ -48,18 +48,18 @@ abstract class AccountDatabase : RoomDatabase() {
               DATABASE_NAME
             ).addMigrations(
               object : Migration(1, 2) {
-                override fun migrate(database: SupportSQLiteDatabase) {
-                  database.execSQL("ALTER TABLE account ADD COLUMN acceptedMissingFeatures INTEGER NOT NULL DEFAULT 0;")
+                override fun migrate(db: SupportSQLiteDatabase) {
+                  db.execSQL("ALTER TABLE account ADD COLUMN acceptedMissingFeatures INTEGER NOT NULL DEFAULT 0;")
                 }
               },
               object : Migration(2, 3) {
-                override fun migrate(database: SupportSQLiteDatabase) {
-                  database.execSQL("ALTER TABLE account ADD COLUMN defaultFiltered INTEGER NOT NULL DEFAULT 0;")
+                override fun migrate(db: SupportSQLiteDatabase) {
+                  db.execSQL("ALTER TABLE account ADD COLUMN defaultFiltered INTEGER NOT NULL DEFAULT 0;")
                 }
               },
               object : Migration(3, 4) {
-                override fun migrate(database: SupportSQLiteDatabase) {
-                  database.execSQL("ALTER TABLE account ADD COLUMN requireSsl INTEGER NOT NULL DEFAULT 0;")
+                override fun migrate(db: SupportSQLiteDatabase) {
+                  db.execSQL("ALTER TABLE account ADD COLUMN requireSsl INTEGER NOT NULL DEFAULT 0;")
                 }
               }
             ).allowMainThreadQueries().build()

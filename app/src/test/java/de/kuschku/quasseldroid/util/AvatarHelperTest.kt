@@ -19,7 +19,11 @@
 
 package de.kuschku.quasseldroid.util
 
-import de.kuschku.libquassel.protocol.*
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.Message
+import de.justjanne.libquassel.protocol.model.MsgId
+import de.justjanne.libquassel.protocol.model.NetworkId
 import de.kuschku.quasseldroid.persistence.models.MessageData
 import de.kuschku.quasseldroid.settings.MessageSettings
 import de.kuschku.quasseldroid.util.avatars.AvatarHelper
@@ -33,12 +37,12 @@ class AvatarHelperTest {
     val message = MessageData.of(
       messageId = MsgId(1),
       time = Instant.now(),
-      type = Message_Type.of(Message_Type.Plain),
-      flag = Message_Flag.of(),
+      type = Message.Type.Bitset(Message.Type.Plain),
+      flag = Message.Flag.Bitset(),
       bufferId = BufferId(0),
       networkId = NetworkId(0),
       currentBufferId = BufferId(0),
-      currentBufferType = Buffer_Type.of(),
+      currentBufferType = BufferInfo.Type.Bitset(),
       sender = "justJanne",
       senderPrefixes = "",
       realName = "Janne Mareike Koschinski <janne@kuschku.de>",
@@ -75,12 +79,12 @@ class AvatarHelperTest {
     val message = MessageData.of(
       messageId = MsgId(1),
       time = Instant.now(),
-      type = Message_Type.of(Message_Type.Plain),
-      flag = Message_Flag.of(),
+      type = Message.Type.Bitset(Message.Type.Plain),
+      flag = Message.Flag.Bitset(),
       bufferId = BufferId(0),
       networkId = NetworkId(0),
       currentBufferId = BufferId(0),
-      currentBufferType = Buffer_Type.of(),
+      currentBufferType = BufferInfo.Type.Bitset(),
       sender = "jwheare!sid2@irccloud.com",
       senderPrefixes = "",
       realName = "James Wheare",
@@ -117,12 +121,12 @@ class AvatarHelperTest {
     val message = MessageData.of(
       messageId = MsgId(1),
       time = Instant.now(),
-      type = Message_Type.of(Message_Type.Plain),
-      flag = Message_Flag.of(),
+      type = Message.Type.Bitset(Message.Type.Plain),
+      flag = Message.Flag.Bitset(),
       bufferId = BufferId(0),
       networkId = NetworkId(0),
       currentBufferId = BufferId(0),
-      currentBufferType = Buffer_Type.of(),
+      currentBufferType = BufferInfo.Type.Bitset(),
       sender = "jwheare!sid2@irccloud.com",
       senderPrefixes = "",
       realName = "James Wheare",

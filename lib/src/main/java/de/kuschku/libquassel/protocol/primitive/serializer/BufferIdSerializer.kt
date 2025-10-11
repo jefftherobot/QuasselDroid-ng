@@ -19,17 +19,17 @@
 
 package de.kuschku.libquassel.protocol.primitive.serializer
 
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.quassel.QuasselFeatures
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.util.nio.ChainedByteBuffer
 import java.nio.ByteBuffer
 
 object BufferIdSerializer : Serializer<BufferId> {
-  override fun serialize(buffer: ChainedByteBuffer, data: BufferId, features: QuasselFeatures) {
-    SignedIdSerializer.serialize(buffer, data.id, features)
+  override fun serialize(buffer: ChainedByteBuffer, data: BufferId, features: SerializationContext) {
+    buffer.putInt(data.id)
   }
 
-  override fun deserialize(buffer: ByteBuffer, features: QuasselFeatures): BufferId {
-    return BufferId(SignedIdSerializer.deserialize(buffer, features))
+  override fun deserialize(buffer: ByteBuffer, features: SerializationContext): BufferId {
+    return BufferId(buffer.getInt())
   }
 }

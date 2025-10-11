@@ -20,10 +20,10 @@
 package de.kuschku.quasseldroid.util.missingfeatures
 
 import androidx.annotation.StringRes
-import de.kuschku.libquassel.quassel.ExtendedFeature
+import de.justjanne.libquassel.protocol.model.QuasselFeature
 
 data class MissingFeature(
-  val feature: ExtendedFeature,
+  val feature: QuasselFeature,
   val minimumVersion: QuasselVersion,
   @StringRes val description: Int
 )

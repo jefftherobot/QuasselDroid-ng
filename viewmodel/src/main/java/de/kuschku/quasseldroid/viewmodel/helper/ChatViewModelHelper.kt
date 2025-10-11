@@ -19,16 +19,20 @@
 
 package de.kuschku.quasseldroid.viewmodel.helper
 
-import de.kuschku.libquassel.protocol.BufferId
-import de.kuschku.libquassel.protocol.Buffer_Type
-import de.kuschku.libquassel.quassel.BufferInfo
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
 import de.kuschku.libquassel.quassel.syncables.BufferViewConfig
 import de.kuschku.libquassel.quassel.syncables.IrcChannel
 import de.kuschku.libquassel.quassel.syncables.IrcUser
 import de.kuschku.libquassel.quassel.syncables.Network
 import de.kuschku.libquassel.util.Optional
-import de.kuschku.libquassel.util.flag.hasFlag
-import de.kuschku.libquassel.util.helper.*
+import de.kuschku.libquassel.util.helper.combineLatest
+import de.kuschku.libquassel.util.helper.flatMapSwitchMap
+import de.kuschku.libquassel.util.helper.mapMap
+import de.kuschku.libquassel.util.helper.mapOrElse
+import de.kuschku.libquassel.util.helper.mapSwitchMap
+import de.kuschku.libquassel.util.helper.safeSwitchMap
+import de.kuschku.libquassel.util.helper.switchMapNullable
 import de.kuschku.quasseldroid.util.safety.DeceptiveNetworkManager
 import de.kuschku.quasseldroid.viewmodel.ChatViewModel
 import de.kuschku.quasseldroid.viewmodel.QuasselViewModel
@@ -76,8 +80,8 @@ open class ChatViewModelHelper @Inject constructor(
             if (info == null || network == null) {
               Observable.just(BufferData())
             } else {
-              when (info.type.toInt()) {
-                BufferInfo.Type.QueryBuffer.toInt()   -> {
+              when (info.type.singleOrNull()) {
+                BufferInfo.Type.Query -> {
                   network.liveIrcUser(info.bufferName).safeSwitchMap {
                     it.updates().map { user ->
                       BufferData(
@@ -91,7 +95,8 @@ open class ChatViewModelHelper @Inject constructor(
                     }
                   }
                 }
-                BufferInfo.Type.ChannelBuffer.toInt() -> {
+
+                BufferInfo.Type.Channel -> {
                   network.liveIrcChannel(
                     info.bufferName
                   ).safeSwitchMap { channel ->
@@ -105,7 +110,8 @@ open class ChatViewModelHelper @Inject constructor(
                     }
                   }
                 }
-                BufferInfo.Type.StatusBuffer.toInt()  -> {
+
+                BufferInfo.Type.Status -> {
                   network.liveConnectionState().map {
                     BufferData(
                       info = info,
@@ -115,7 +121,7 @@ open class ChatViewModelHelper @Inject constructor(
                 }
                 else                                  -> Observable.just(
                   BufferData(
-                    description = "type is unknown: ${info.type.toInt()}"
+                    description = "type is unknown: ${info.type}"
                   )
                 )
               }
@@ -134,7 +140,7 @@ open class ChatViewModelHelper @Inject constructor(
       val session = sessionOptional.orNull()
       val bufferSyncer = session?.bufferSyncer
       val bufferInfo = bufferSyncer?.bufferInfo(buffer)
-      if (bufferInfo?.type?.hasFlag(Buffer_Type.ChannelBuffer) == true) {
+      if (bufferInfo?.type?.contains(BufferInfo.Type.Channel) == true) {
         session.liveNetworks().safeSwitchMap { networks ->
           val network = networks[bufferInfo.networkId]
           network?.liveIrcChannel(bufferInfo.bufferName)?.switchMapNullable(IrcChannel.NULL) { ircChannel ->

@@ -19,24 +19,40 @@
 
 package de.kuschku.quasseldroid.viewmodel.helper
 
+import de.justjanne.libquassel.protocol.model.BufferId
+import de.justjanne.libquassel.protocol.model.BufferInfo
+import de.justjanne.libquassel.protocol.model.Message
+import de.justjanne.libquassel.protocol.model.NetworkId
+import de.justjanne.libquassel.protocol.serialization.SerializationContext
 import de.kuschku.libquassel.connection.ConnectionState
-import de.kuschku.libquassel.connection.Features
-import de.kuschku.libquassel.protocol.*
-import de.kuschku.libquassel.quassel.BufferInfo
-import de.kuschku.libquassel.quassel.syncables.*
+import de.kuschku.libquassel.quassel.syncables.BufferViewConfig
+import de.kuschku.libquassel.quassel.syncables.CoreInfo
+import de.kuschku.libquassel.quassel.syncables.IrcChannel
+import de.kuschku.libquassel.quassel.syncables.IrcUser
+import de.kuschku.libquassel.quassel.syncables.Network
 import de.kuschku.libquassel.quassel.syncables.interfaces.INetwork
 import de.kuschku.libquassel.session.ISession
 import de.kuschku.libquassel.session.SessionManager
 import de.kuschku.libquassel.ssl.X509Helper
 import de.kuschku.libquassel.util.Optional
-import de.kuschku.libquassel.util.flag.and
-import de.kuschku.libquassel.util.flag.hasFlag
-import de.kuschku.libquassel.util.flag.minus
-import de.kuschku.libquassel.util.helper.*
+import de.kuschku.libquassel.util.helper.combineLatest
+import de.kuschku.libquassel.util.helper.flatMapSwitchMap
+import de.kuschku.libquassel.util.helper.mapMap
+import de.kuschku.libquassel.util.helper.mapMapNullable
+import de.kuschku.libquassel.util.helper.mapNullable
+import de.kuschku.libquassel.util.helper.mapOrElse
+import de.kuschku.libquassel.util.helper.mapSwitchMap
+import de.kuschku.libquassel.util.helper.safeSwitchMap
 import de.kuschku.libquassel.util.irc.IrcCaseMappers
 import de.kuschku.quasseldroid.Backend
 import de.kuschku.quasseldroid.viewmodel.QuasselViewModel
-import de.kuschku.quasseldroid.viewmodel.data.*
+import de.kuschku.quasseldroid.viewmodel.data.BufferHiddenState
+import de.kuschku.quasseldroid.viewmodel.data.BufferListItem
+import de.kuschku.quasseldroid.viewmodel.data.BufferProps
+import de.kuschku.quasseldroid.viewmodel.data.BufferState
+import de.kuschku.quasseldroid.viewmodel.data.BufferStatus
+import de.kuschku.quasseldroid.viewmodel.data.MatchMode
+import de.kuschku.quasseldroid.viewmodel.data.SelectedBufferItem
 import io.reactivex.Observable
 import javax.inject.Inject
 import javax.net.ssl.SSLPeerUnverifiedException
@@ -52,22 +68,22 @@ open class QuasselViewModelHelper @Inject constructor(
   val features = sessionManager.mapSwitchMap { manager ->
     manager.state.safeSwitchMap { state ->
       if (state != ConnectionState.CONNECTED) {
-        Observable.just(Pair(false, Features.empty()))
+        Observable.just(Pair(false, SerializationContext()))
       } else {
         manager.connectedSession.map {
           Pair(true, it.features)
         }
       }
     }
-  }.mapOrElse(Pair(false, Features.empty()))
+  }.mapOrElse(Pair(false, SerializationContext()))
   val clientFeatures = features.map { (connected, features) ->
-    Pair(connected, features.client)
+    Pair(connected, features.clientFeatures)
   }
   val negotiatedFeatures = features.map { (connected, features) ->
-    Pair(connected, features.negotiated)
+    Pair(connected, features.features)
   }
   val coreFeatures = features.map { (connected, features) ->
-    Pair(connected, features.core)
+    Pair(connected, features.coreFeatures)
   }
 
   val connectionProgress = sessionManager.mapSwitchMap(SessionManager::connectionProgress)
@@ -172,8 +188,7 @@ open class QuasselViewModelHelper @Inject constructor(
                 val prefiltered = bufferIds.asSequence().mapNotNull { id ->
                   bufferInfos[id]
                 }.filter {
-                  search.isBlank() ||
-                  it.type.hasFlag(Buffer_Type.StatusBuffer) ||
+                  search.isBlank() || BufferInfo.Type.Status in it.type ||
                   it.bufferName?.contains(search, ignoreCase = true) == true
                 }
 
@@ -194,14 +209,15 @@ open class QuasselViewModelHelper @Inject constructor(
                   }.safeSwitchMap { (rawActivity, highlights) ->
                     val name = info.bufferName?.trim() ?: ""
                     val matchMode = when {
-                      name.equals(search, ignoreCase = true)     -> MatchMode.EXACT
+                      name.equals(search, ignoreCase = true) -> MatchMode.EXACT
                       name.startsWith(search, ignoreCase = true) -> MatchMode.START
-                      else                                       -> MatchMode.CONTAINS
+                      else -> MatchMode.CONTAINS
                     }
-                    val activity = rawActivity - Message_Type.of(filtered[info.bufferId]?.toUInt()
-                                                                 ?: defaultFiltered.toUInt())
-                    when (info.type.toInt()) {
-                      BufferInfo.Type.QueryBuffer.toInt()   -> {
+                    val activity = Message.Type.Bitset(
+                      rawActivity - Message.Type.Bitset(filtered[info.bufferId] ?: defaultFiltered)
+                    )
+                    when (info.type.singleOrNull()) {
+                      BufferInfo.Type.Query -> {
                         network.liveNetworkInfo().safeSwitchMap { networkInfo ->
                           network.liveConnectionState().safeSwitchMap { connectionState ->
                             network.liveIrcUser(info.bufferName).safeSwitchMap {
@@ -211,24 +227,26 @@ open class QuasselViewModelHelper @Inject constructor(
                                   network = networkInfo,
                                   networkConnectionState = connectionState,
                                   bufferStatus = when {
-                                    user == null  -> BufferStatus.OFFLINE
+                                    user == null -> BufferStatus.OFFLINE
                                     user.isAway() -> BufferStatus.AWAY
-                                    else          -> BufferStatus.ONLINE
+                                    else -> BufferStatus.ONLINE
                                   },
                                   description = user?.realName() ?: "",
                                   activity = activity,
                                   highlights = highlights,
                                   bufferActivity = when {
-                                    highlights > 0                       ->
-                                      Buffer_Activity.of(Buffer_Activity.Highlight)
-                                    activity hasFlag Message_Type.Plain ||
-                                    activity hasFlag Message_Type.Notice ||
-                                    activity hasFlag Message_Type.Action ->
-                                      Buffer_Activity.of(Buffer_Activity.NewMessage)
-                                    activity.isNotEmpty()                ->
-                                      Buffer_Activity.of(Buffer_Activity.OtherActivity)
-                                    else                                 ->
-                                      Buffer_Activity.of(Buffer_Activity.NoActivity)
+                                    highlights > 0 ->
+                                      BufferInfo.Activity.Bitset(BufferInfo.Activity.Highlight)
+
+                                    Message.Type.Plain in activity ||
+                                      Message.Type.Notice in activity ||
+                                      Message.Type.Action in activity ->
+                                      BufferInfo.Activity.Bitset(BufferInfo.Activity.Message)
+
+                                    activity.isNotEmpty() ->
+                                      BufferInfo.Activity.Bitset(BufferInfo.Activity.Other)
+
+                                    else -> BufferInfo.Activity.Bitset()
                                   },
                                   ircUser = user,
                                   matchMode = matchMode
@@ -238,7 +256,8 @@ open class QuasselViewModelHelper @Inject constructor(
                           }
                         }
                       }
-                      BufferInfo.Type.ChannelBuffer.toInt() -> {
+
+                      BufferInfo.Type.Channel -> {
                         network.liveNetworkInfo().safeSwitchMap { networkInfo ->
                           network.liveConnectionState().safeSwitchMap { connectionState ->
                             network.liveIrcChannel(info.bufferName).safeSwitchMap { channel ->
@@ -255,16 +274,18 @@ open class QuasselViewModelHelper @Inject constructor(
                                   activity = activity,
                                   highlights = highlights,
                                   bufferActivity = when {
-                                    highlights > 0                       ->
-                                      Buffer_Activity.of(Buffer_Activity.Highlight)
-                                    activity hasFlag Message_Type.Plain ||
-                                    activity hasFlag Message_Type.Notice ||
-                                    activity hasFlag Message_Type.Action ->
-                                      Buffer_Activity.of(Buffer_Activity.NewMessage)
-                                    activity.isNotEmpty()                ->
-                                      Buffer_Activity.of(Buffer_Activity.OtherActivity)
-                                    else                                 ->
-                                      Buffer_Activity.of(Buffer_Activity.NoActivity)
+                                    highlights > 0 ->
+                                      BufferInfo.Activity.Bitset(BufferInfo.Activity.Highlight)
+
+                                    Message.Type.Plain in activity ||
+                                      Message.Type.Notice in activity ||
+                                      Message.Type.Action in activity ->
+                                      BufferInfo.Activity.Bitset(BufferInfo.Activity.Message)
+
+                                    activity.isNotEmpty() ->
+                                      BufferInfo.Activity.Bitset(BufferInfo.Activity.Other)
+
+                                    else -> BufferInfo.Activity.Bitset()
                                   },
                                   matchMode = matchMode
                                 )
@@ -273,7 +294,8 @@ open class QuasselViewModelHelper @Inject constructor(
                           }
                         }
                       }
-                      BufferInfo.Type.StatusBuffer.toInt()  -> {
+
+                      BufferInfo.Type.Status -> {
                         network.liveNetworkInfo().safeSwitchMap { networkInfo ->
                           network.liveConnectionState().map { connectionState ->
                             BufferProps(
@@ -285,23 +307,24 @@ open class QuasselViewModelHelper @Inject constructor(
                               activity = activity,
                               highlights = highlights,
                               bufferActivity = when {
-                                highlights > 0                       ->
-                                  Buffer_Activity.of(Buffer_Activity.Highlight)
-                                activity hasFlag Message_Type.Plain ||
-                                activity hasFlag Message_Type.Notice ||
-                                activity hasFlag Message_Type.Action ->
-                                  Buffer_Activity.of(Buffer_Activity.NewMessage)
-                                activity.isNotEmpty()                ->
-                                  Buffer_Activity.of(Buffer_Activity.OtherActivity)
-                                else                                 ->
-                                  Buffer_Activity.of(Buffer_Activity.NoActivity)
+                                highlights > 0 ->
+                                  BufferInfo.Activity.Bitset(BufferInfo.Activity.Highlight)
+
+                                Message.Type.Plain in activity ||
+                                  Message.Type.Notice in activity ||
+                                  Message.Type.Action in activity ->
+                                  BufferInfo.Activity.Bitset(BufferInfo.Activity.Message)
+
+                                activity.isNotEmpty() -> BufferInfo.Activity.Bitset(BufferInfo.Activity.Other)
+                                else -> BufferInfo.Activity.Bitset()
                               },
                               matchMode = matchMode
                             )
                           }
                         }
                       }
-                      else                                  -> Observable.empty()
+
+                      else -> Observable.empty()
                     }
                   }
                 }
@@ -320,13 +343,13 @@ open class QuasselViewModelHelper @Inject constructor(
                   val totalNetworks =
                     if (showAllNetworks && search.isEmpty()) networks.keys
                     else buffers.filter {
-                      !it.type.hasFlag(Buffer_Type.StatusBuffer)
+                      !it.type.contains(BufferInfo.Type.Status)
                     }.map {
                       it.networkId
                     }.toList()
 
                   val availableNetworks = buffers.filter {
-                    it.type.hasFlag(Buffer_Type.StatusBuffer)
+                    it.type.contains(BufferInfo.Type.Status)
                   }.map {
                     it.networkId
                   }.toList()
@@ -339,7 +362,7 @@ open class QuasselViewModelHelper @Inject constructor(
                   return missingNetworks.asSequence().filter {
                     !config.networkId().isValidId() || config.networkId() == it
                   }.filter {
-                    config.allowedBufferTypes().hasFlag(Buffer_Type.StatusBuffer)
+                    config.allowedBufferTypes().contains(BufferInfo.Type.Status)
                   }.mapNotNull {
                     networks[it]
                   }.filter {
@@ -353,13 +376,13 @@ open class QuasselViewModelHelper @Inject constructor(
                             networkId = networkInfo.networkId,
                             groupId = 0,
                             bufferName = networkInfo.networkName,
-                            type = Buffer_Type.of(Buffer_Type.StatusBuffer)
+                            type = BufferInfo.Type.Bitset(BufferInfo.Type.Status)
                           ),
                           network = networkInfo,
                           networkConnectionState = connectionState,
                           bufferStatus = BufferStatus.OFFLINE,
                           description = "",
-                          activity = Message_Type.of(),
+                          activity = Message.Type.Bitset(),
                           highlights = 0
                         )
                       }
@@ -370,7 +393,7 @@ open class QuasselViewModelHelper @Inject constructor(
                 val buffers = transformIds(prefiltered) + missingStatusBuffers(prefiltered)
                 combineLatest(buffers.toList()).map { list ->
                   val wantedNetworks = list.filter {
-                    !it.info.type.hasFlag(Buffer_Type.StatusBuffer)
+                    !it.info.type.contains(BufferInfo.Type.Status)
                   }.map {
                     it.info.networkId
                   }.toList()
@@ -381,8 +404,9 @@ open class QuasselViewModelHelper @Inject constructor(
                     config.networkId() == it.info.networkId
                   }.filter {
                     // Only show buffers which are allowed, or network status buffers
-                    (!config.networkId().isValidId() && it.info.type.hasFlag(Buffer_Type.StatusBuffer)) ||
-                    (config.allowedBufferTypes() and it.info.type).isNotEmpty()
+                    (!config.networkId()
+                      .isValidId() && it.info.type.contains(BufferInfo.Type.Status)) ||
+                      (config.allowedBufferTypes().intersect(it.info.type)).isNotEmpty()
                   }.filter {
                     // If we’re searching for buffers, only include the networks with results
                     search.isEmpty() ||
@@ -396,13 +420,13 @@ open class QuasselViewModelHelper @Inject constructor(
                     // If the config is set to hide inactive buffers, only show ones that are
                     // online or are network status buffers
                     !config.hideInactiveBuffers() ||
-                    it.bufferStatus != BufferStatus.OFFLINE ||
-                    it.info.type.hasFlag(Buffer_Type.StatusBuffer)
+                      it.bufferStatus != BufferStatus.OFFLINE ||
+                      it.info.type.contains(BufferInfo.Type.Status)
                   }.filter {
                     // Only show buffers which fulfill the minimum activity requirement or are
                     // network status buffers
-                    minimumActivity.toInt() <= it.bufferActivity.toInt() ||
-                    it.info.type.hasFlag(Buffer_Type.StatusBuffer)
+                    minimumActivity.value <= it.bufferActivity.value ||
+                      it.info.type.contains(BufferInfo.Type.Status)
                   }.let {
                     // If the config is set to sort buffers, they are sorted by matchmode, and
                     // within of each match mode, by name (case insensitive)
@@ -411,7 +435,7 @@ open class QuasselViewModelHelper @Inject constructor(
                         .sortedBy { it.matchMode.priority }
                     else it
                   }.sortedBy { props ->
-                    !props.info.type.hasFlag(Buffer_Type.StatusBuffer)
+                    !props.info.type.contains(BufferInfo.Type.Status)
                   }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { props ->
                     props.network.networkName
                   }).distinctBy {
@@ -455,7 +479,7 @@ open class QuasselViewModelHelper @Inject constructor(
           )
         )
       }.filter { (props, state) ->
-        (props.info.type.hasFlag(BufferInfo.Type.StatusBuffer) || state.networkExpanded)
+        (props.info.type.contains(BufferInfo.Type.Status) || state.networkExpanded)
       }.toList()
     }
 
@@ -476,13 +500,13 @@ open class QuasselViewModelHelper @Inject constructor(
                 networkId = it.networkId(),
                 groupId = 0,
                 bufferName = it.networkName(),
-                type = Buffer_Type.of(Buffer_Type.StatusBuffer)
+                type = BufferInfo.Type.Bitset(BufferInfo.Type.Status)
               )
             } else bufferSyncer.bufferInfo(buffer)
             if (info != null) {
               val network = networks[info.networkId]
-              when (info.type.enabledValues().firstOrNull()) {
-                Buffer_Type.StatusBuffer  -> {
+              when (info.type.firstOrNull()) {
+                BufferInfo.Type.Status -> {
                   network?.liveConnectionState()?.map {
                     SelectedBufferItem(
                       info,
@@ -491,23 +515,29 @@ open class QuasselViewModelHelper @Inject constructor(
                     )
                   } ?: Observable.just(SelectedBufferItem(info))
                 }
-                Buffer_Type.ChannelBuffer -> {
+
+                BufferInfo.Type.Channel -> {
                   network?.liveIrcChannel(info.bufferName)?.mapNullable(IrcChannel.NULL) {
                     SelectedBufferItem(
                       info,
                       joined = it != null,
                       hiddenState = bufferHiddenState
                     )
-                  } ?: Observable.just(SelectedBufferItem(
-                    info,
-                    hiddenState = bufferHiddenState
-                  ))
+                  } ?: Observable.just(
+                    SelectedBufferItem(
+                      info,
+                      hiddenState = bufferHiddenState
+                    )
+                  )
                 }
-                else                      ->
-                  Observable.just(SelectedBufferItem(
-                    info,
-                    hiddenState = bufferHiddenState
-                  ))
+
+                else ->
+                  Observable.just(
+                    SelectedBufferItem(
+                      info,
+                      hiddenState = bufferHiddenState
+                    )
+                  )
               }
             } else {
               Observable.just(SelectedBufferItem())

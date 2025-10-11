@@ -19,11 +19,17 @@
 
 package de.kuschku.libquassel.quassel.syncables
 
-import de.kuschku.libquassel.protocol.*
+import de.justjanne.libquassel.protocol.model.Message
+import de.kuschku.libquassel.protocol.QStringList
+import de.kuschku.libquassel.protocol.QVariant
+import de.kuschku.libquassel.protocol.QVariantList
+import de.kuschku.libquassel.protocol.QVariantMap
+import de.kuschku.libquassel.protocol.QtType
+import de.kuschku.libquassel.protocol.value
+import de.kuschku.libquassel.protocol.valueOr
 import de.kuschku.libquassel.quassel.syncables.interfaces.IIgnoreListManager
 import de.kuschku.libquassel.session.ISession
 import de.kuschku.libquassel.util.ExpressionMatch
-import de.kuschku.libquassel.util.flag.and
 import io.reactivex.subjects.BehaviorSubject
 import java.io.Serializable
 
@@ -265,20 +271,22 @@ class IgnoreListManager constructor(
     }
   }
 
-  fun match(msgContents: String, msgSender: String, msgType: Message_Types, network: String,
-            bufferName: String): StrictnessType {
-    if ((Message_Type.of(Message_Type.Plain, Message_Type.Notice, Message_Type.Action) and msgType)
-        .isEmpty()) return StrictnessType.UnmatchedStrictness
+  fun match(
+    msgContents: String?, msgSender: String?, msgType: Message.Type.Bitset, network: String?,
+    bufferName: String?
+  ): StrictnessType {
+    if (Message.Type.Bitset(Message.Type.Plain, Message.Type.Notice, Message.Type.Action).intersect(msgType).isEmpty())
+      return StrictnessType.UnmatchedStrictness
 
     return _ignoreList.filter {
       it.isActive && it.type != IgnoreType.CtcpIgnore
     }.filter {
       it.scope == ScopeType.GlobalScope ||
-      it.scope == ScopeType.NetworkScope && it.scopeRegEx.match(network) ||
-      it.scope == ScopeType.ChannelScope && it.scopeRegEx.match(bufferName)
+        it.scope == ScopeType.NetworkScope && it.scopeRegEx.match(network ?: "") ||
+        it.scope == ScopeType.ChannelScope && it.scopeRegEx.match(bufferName ?: "")
     }.filter {
       val content = if (it.type == IgnoreType.MessageIgnore) msgContents else msgSender
-      it.regEx.match(content)
+      it.regEx.match(content ?: "")
     }.map {
       it.strictness
     }.sortedByDescending {
